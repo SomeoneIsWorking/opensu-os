@@ -4,9 +4,9 @@ Current focus: G001, the first image booted on the Ally (2026-12-08).
 
 | Capability | State | Evidence |
 | --- | --- | --- |
-| Image builds from Fedora Kinoite 45, pinned by digest | partial | built locally on Fedora (2026-12-08, `bootc container lint` passes), not booted |
+| Image builds from Fedora Kinoite 45, pinned by digest | partial | built locally on Fedora (2026-12-08, `bootc container lint` passes; distrobox dropped since, not rebuilt), not booted |
 | xone fork modules for the image's kernel, dongle firmware | partial | in the image; `xpad` stays (the Ally's pad needs it under the stock kernel); modules unsigned, so Secure Boot must be off, as it is on the Ally |
-| Libraries Painted Wall's Ally build links (RPM Fusion FFmpeg and x264, Mesa freeworld VA-API, Gamescope's wlroots, liftoff, seat, xcb-errors, LuaJIT) | partial | in the image, not run |
+| Libraries Painted Wall's player install links, built on Fedora and copied to the Ally (RPM Fusion FFmpeg and x264, Mesa freeworld VA-API, Gamescope's wlroots, liftoff, seat, xcb-errors, LuaJIT) | partial | in the image, not run |
 | The Ally's own pad, paddles, gyro and lights | partial | Fedora's kernel has `asus-armoury` and `xpad` but not Bazzite's `hid_asus_ally`: the pad works as an Xbox pad; paddles, gyro and lights are missing |
 | Painted Wall's session at sign-in | missing | Painted Wall installs its session entry itself (Power › Install session mode) |
 | Pairing and disconnect from Painted Wall (G002) | missing | |

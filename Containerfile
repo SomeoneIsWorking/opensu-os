@@ -19,13 +19,13 @@ RUN dnf -y install cabextract && dnf clean all \
 
 FROM ${BASE}
 # RPM Fusion: the full FFmpeg and x264 Painted Wall encodes with, and Mesa's H.264/HEVC VA-API driver.
-# Gamescope's libraries for Painted Wall's own Gamescope build; distrobox for building it.
+# Gamescope's libraries for Painted Wall's own Gamescope build.
 RUN dnf -y install \
         "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
         "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm" \
     && dnf -y swap ffmpeg-free ffmpeg --allowerasing \
     && dnf -y install mesa-va-drivers-freeworld x264-libs \
-        wlroots libliftoff libseat xcb-util-errors luajit distrobox \
+        wlroots libliftoff libseat xcb-util-errors luajit \
     && dnf clean all
 COPY --from=xone /out/ /usr/lib/modules/xone-staging/
 COPY --from=dongle-firmware /tmp/FW_ACC_00U.bin /usr/lib/firmware/xow_dongle.bin
