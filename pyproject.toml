@@ -1,0 +1,9 @@
+[project]
+name = "painted-wall-os-tools"
+version = "0"
+description = "Maintainer tooling for Painted Wall OS"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.uv]
+package = false

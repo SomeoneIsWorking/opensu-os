@@ -1,0 +1,3 @@
+[submodule "vendor/xone"]
+	path = vendor/xone
+	url = https://github.com/SomeoneIsWorking/xone.git
