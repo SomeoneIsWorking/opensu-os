@@ -14,6 +14,9 @@ of KDE and painted wall also needs its own updater as an app and distro updater 
 install Steam if they want to I guess". "I also dunno how we'll handle app updates like Painted Wall
 updates in the distro, I hope we don't have to update the whole distro everytime".
 
+The player, 2026-12-09 (fedora session), on renaming this repo with openSU: "Sure, I don't think
+we need display-name.txt, you can make it a const".
+
 ## Success
 
 - G001: the Ally boots the image, signs in to Painted Wall's session and plays its games as it does on
