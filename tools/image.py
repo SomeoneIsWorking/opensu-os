@@ -1,4 +1,4 @@
-"""Build the Painted Wall OS image and hand it to a machine to boot."""
+"""Build the openSU OS image and hand it to a machine to boot."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-IMAGE = "localhost/painted-wall-os:latest"
-ARCHIVE_NAME = "painted-wall-os.ociarchive"
+IMAGE = "localhost/opensu-os:latest"
+ARCHIVE_NAME = "opensu-os.ociarchive"
 
 
 def run(command: list[str]) -> None:

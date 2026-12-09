@@ -3,6 +3,6 @@ revision = 5
 requires-python = ">=3.11"
 
 [[package]]
-name = "painted-wall-os-tools"
+name = "opensu-os-tools"
 version = "0"
 source = { virtual = "." }

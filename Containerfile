@@ -1,4 +1,4 @@
-# Painted Wall OS: Fedora Kinoite with what Painted Wall needs from the system.
+# openSU OS: Fedora Kinoite with what openSU needs from the system.
 ARG BASE=quay.io/fedora/fedora-kinoite:45@sha256:18132ef3fa7f15fff0840a433caf230a988c3d22835e6778e4949f8d5e9c8af8
 
 # The player's xone fork, built for the base image's kernel.
@@ -18,8 +18,8 @@ RUN dnf -y install cabextract && dnf clean all \
     && echo "${DONGLE_FIRMWARE_SHA256}  /tmp/FW_ACC_00U.bin" | sha256sum -c
 
 FROM ${BASE}
-# RPM Fusion: the full FFmpeg and x264 Painted Wall encodes with, and Mesa's H.264/HEVC VA-API driver.
-# Gamescope's libraries for Painted Wall's own Gamescope build; distrobox for building it.
+# RPM Fusion: the full FFmpeg and x264 openSU encodes with, and Mesa's H.264/HEVC VA-API driver.
+# Gamescope's libraries for openSU's own Gamescope build; distrobox for building it.
 RUN dnf -y install \
         "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
         "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm" \

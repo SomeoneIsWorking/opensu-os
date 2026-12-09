@@ -1,7 +1,7 @@
 # Goals
 
 The player, 2026-11-24 (Ally, then on Bazzite): "I don't think I like Bazzite anymore, I'd much rather
-either install Fedora KDE on this with Painted Wall or just go nuts making my own Painted Wall distro
+either install Fedora KDE on this with openSU or just go nuts making my own openSU distro
 (again Fedora KDE based but immutable)". 2026-12-06: "Yea immutable works". 2026-12-08 (Fedora
 desktop): "I also wanna start the work on the distro and try it on Ally".
 
@@ -19,16 +19,16 @@ we need display-name.txt, you can make it a const".
 
 ## Success
 
-- G001: the Ally boots the image, signs in to Painted Wall's session and plays its games as it does on
+- G001: the Ally boots the image, signs in to openSU's session and plays its games as it does on
   Bazzite, with the built-in pad, power limits and the Xbox dongle.
-- G002: the player's xone fork with soft pairing is in the image; Painted Wall starts the dongle's
+- G002: the player's xone fork with soft pairing is in the image; openSU starts the dongle's
   pairing and disconnects its controllers.
 - G003: a small desktop-mode app for power, lights, system updates and the xone driver.
-- G004: Painted Wall updates apart from the image (its own updater, a versioned folder with the
+- G004: openSU updates apart from the image (its own updater, a versioned folder with the
   previous one kept); the image updates with bootc only for system parts.
 - G005: an installer ISO for fresh machines.
 
 ## Not goals
 
 - Shipping Steam, Lutris or other launchers in the image; the player may install them.
-- Painted Wall inside the image.
+- openSU inside the image.

@@ -1,8 +1,8 @@
-# Painted Wall OS
+# openSU OS
 
 An immutable Fedora KDE (Kinoite) image for handhelds and living-room PCs where
-[Painted Wall](https://github.com/SomeoneIsWorking/painted-wall) is the one place games are added,
-launched and played. The image holds only what needs root or the kernel; Painted Wall itself installs
+[openSU](https://github.com/SomeoneIsWorking/opensu) is the one place games are added,
+launched and played. The image holds only what needs root or the kernel; openSU itself installs
 and updates in the user's home on its own schedule.
 
 Built with AI assistance (Claude and other LLMs).
