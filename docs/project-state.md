@@ -1,6 +1,6 @@
 # State
 
-Current focus: G001, the first image booted on the Ally (2026-12-08).
+Current focus: G001, the first image booted on the Ally (2026-12-08). The player gave the go to switch the Ally to it (2026-12-11, Fedora).
 
 | Capability | State | Evidence |
 | --- | --- | --- |
