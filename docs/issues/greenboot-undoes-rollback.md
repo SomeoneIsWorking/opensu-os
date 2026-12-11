@@ -1,7 +1,7 @@
 ---
 id: 2
 title: Bazzite's greenboot undid the rollback and booted the image again
-status: open
+status: fixed
 created: 2026-12-11
 updated: 2026-12-11
 ---
@@ -20,3 +20,8 @@ Fix on the Ally: roll back from the image and unset `greenboot_next_deployment_i
 `fallback` in grubenv in the same root step. For the image: switching from a greenboot system
 must leave grubenv consistent with what is booted; going back is `rpm-ostree rollback` plus that
 unset, or `bootc switch` back to Bazzite's own image.
+
+Done on the Ally 2026-12-11: rolled back with the grubenv entries unset, Bazzite booted and
+greenboot passed without acting, and at the player's word the image's deployment was deleted
+(`rpm-ostree cleanup -r`), leaving Bazzite the one boot entry. Root steps go through
+`pkexec` from the KDE desktop session, whose polkit agent asks the player; Game Mode has no agent.
