@@ -21,6 +21,11 @@ we need display-name.txt, you can make it a const".
 
 - G001: the Ally boots the image, signs in to openSU's session and plays its games as it does on
   Bazzite, with the built-in pad, power limits and the Xbox dongle.
+- G006: the image ships its own tuned kernel in place of Fedora's stock one: the Ally's
+  patches (`hid_asus_ally` for paddles, gyro and lights) and the performance patches that make
+  CachyOS's kernels fast, so a Fedora base gives up nothing to CachyOS (promised to the player
+  2026-12-06 when they chose Fedora over CachyOS; recorded 2026-12-11 after the first boot on the
+  Ally lacked the pad driver).
 - G002: the player's xone fork with soft pairing is in the image; openSU starts the dongle's
   pairing and disconnects its controllers.
 - G003: a small desktop-mode app for power, lights, system updates and the xone driver.
