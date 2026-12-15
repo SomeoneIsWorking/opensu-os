@@ -1,11 +1,16 @@
 # openSU OS: Fedora Kinoite with what openSU needs from the system.
 ARG BASE=quay.io/fedora/fedora-kinoite:45@sha256:18132ef3fa7f15fff0840a433caf230a988c3d22835e6778e4949f8d5e9c8af8
+# OGC's kernel (Bazzite's), as Universal Blue's akmods image of RPMs; tools.image checks its signature.
+ARG KERNEL=ghcr.io/ublue-os/akmods:ogc-45-7.3.8-ogc4.1.fc45.x86_64@sha256:2c96fc2a4ffb2d4b307ef37910e12f192aaa33e78268fabb185cc5dc6a8305e1
 
-# The player's xone fork, built for the base image's kernel.
+FROM ${KERNEL} AS kernel
+
+# The player's xone fork, built for OGC's kernel.
 FROM ${BASE} AS xone
-RUN dnf -y install "kernel-devel-$(ls /usr/lib/modules)" gcc make && dnf clean all
+RUN --mount=type=bind,from=kernel,src=/kernel-rpms,dst=/tmp/kernel-rpms \
+    dnf -y install /tmp/kernel-rpms/kernel-devel-[0-9]*.rpm gcc make && dnf clean all
 COPY vendor/xone /src/xone
-RUN make -C "/usr/src/kernels/$(ls /usr/lib/modules)" M=/src/xone modules \
+RUN make -C "/usr/src/kernels/$(ls /usr/src/kernels)" M=/src/xone modules \
     && mkdir /out && cp /src/xone/*.ko /out/
 
 # The Xbox Wireless Dongle's firmware, from Microsoft's driver package, checked by hash.
@@ -18,6 +23,20 @@ RUN dnf -y install cabextract && dnf clean all \
     && echo "${DONGLE_FIRMWARE_SHA256}  /tmp/FW_ACC_00U.bin" | sha256sum -c
 
 FROM ${BASE}
+# OGC's kernel replaces Fedora's; rpm-ostree's kernel-install hook writes its initramfs.
+RUN --mount=type=bind,from=kernel,src=/kernel-rpms,dst=/tmp/kernel-rpms \
+    rpm -e --nodeps kernel kernel-core kernel-modules kernel-modules-core kernel-modules-extra \
+    && rm -rf /usr/lib/modules \
+    && dnf -y install /tmp/kernel-rpms/kernel-[0-9]*.rpm /tmp/kernel-rpms/kernel-core-*.rpm \
+        /tmp/kernel-rpms/kernel-modules-*.rpm \
+    && dnf clean all
+# sched_ext schedulers and their loader from Terra, Bazzite's source, checked against Terra's key.
+COPY keys/RPM-GPG-KEY-terra45 /tmp/RPM-GPG-KEY-terra45
+RUN dnf -y install \
+        --repofrompath 'terra,https://repos.fyralabs.com/terra$releasever' \
+        --setopt=terra.gpgcheck=1 --setopt=terra.gpgkey=file:///tmp/RPM-GPG-KEY-terra45 \
+        scx-scheds scx-tools \
+    && dnf clean all && rm /tmp/RPM-GPG-KEY-terra45
 # RPM Fusion: the full FFmpeg and x264 openSU encodes with, and Mesa's H.264/HEVC VA-API driver.
 # Gamescope's libraries for openSU's own Gamescope build; distrobox for building it.
 RUN dnf -y install \
@@ -30,9 +49,11 @@ RUN dnf -y install \
 COPY --from=xone /out/ /usr/lib/modules/xone-staging/
 COPY --from=dongle-firmware /tmp/FW_ACC_00U.bin /usr/lib/firmware/xow_dongle.bin
 COPY system_files/ /
+# scx_loader is wanted from /usr so an /etc kept from another system cannot drop it; /etc/scx_loader.toml picks scx_lavd.
 RUN kernel="$(ls /usr/lib/modules | grep -v xone-staging)" \
     && mkdir -p "/usr/lib/modules/${kernel}/extra/xone" \
     && mv /usr/lib/modules/xone-staging/*.ko "/usr/lib/modules/${kernel}/extra/xone/" \
     && rmdir /usr/lib/modules/xone-staging \
     && depmod -a "${kernel}" \
+    && ln -s ../scx_loader.service /usr/lib/systemd/system/multi-user.target.wants/scx_loader.service \
     && bootc container lint

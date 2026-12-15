@@ -1,3 +1,10 @@
+---
+id: 4
+title: The image's own kernel (G006)
+status: in-progress
+created: 2026-12-11
+---
+
 # The image's own kernel (G006)
 
 The player, 2026-12-11 (Fedora): wants the best of both, the Ally support Bazzite has and the
@@ -27,3 +34,35 @@ first, our own CachyOS build only if that measures short.
    built here per release.
 
 The image is not booted on the Ally again until step 2's checks pass.
+
+## Progress
+
+Step 1 (2026-12-15):
+
+- Source: Universal Blue's akmods image, as Bazzite takes it, `ghcr.io/ublue-os/akmods:ogc-45-<kernel>`
+  pinned by tag and digest in `Containerfile` (`ARG KERNEL`), now `7.3.8-ogc4.1.fc45`. Its
+  `/kernel-rpms` replace Fedora's `kernel`, `kernel-core`, `kernel-modules`, `-modules-core` and
+  `-modules-extra` (OGC's `kernel-modules` provides the last two); Fedora's `kernel-tools` stay,
+  as on Bazzite. Its kmods (Universal Blue's xone among them) are not used.
+- Signature: the RPMs carry no GPG signature; the image carries a sigstore signature by Universal
+  Blue's cosign key, the one Bazzite's `/etc/containers/policy.json` trusts. The key is tracked as
+  `keys/ublue-os.pub` (identical to the Ally's `/etc/pki/containers/ublue-os.pub`), and
+  `tools.image build` copies the pinned digest into podman's storage through `skopeo copy` under a
+  policy that rejects anything else, before `podman build`. A wrong key is refused. OGC's own
+  `kernel-packages-fedora` artifact was not used, since the akmods image is the one Bazzite boots
+  and its signing key is published.
+- xone: the fork's stage installs OGC's `kernel-devel` from the same image and builds against it.
+- `scx_lavd`: `scx-scheds` and `scx-tools` from Terra, Bazzite's source (Fedora 45 does not ship
+  them), installed with Terra's GPG key tracked as `keys/RPM-GPG-KEY-terra45` (identical to the
+  Ally's) and no Terra repo left in the image. `scx_loader.service` is wanted from `/usr` and
+  `/etc/scx_loader.toml` sets `scx_lavd` in `Auto` mode. Bazzite ships the same packages with
+  `scx_loader` disabled.
+- Initramfs: rpm-ostree's `kernel-install` hook writes it when the kernel RPMs install.
+
+Step 2, Fedora half (2026-12-15, `localhost/opensu-os:latest` fc4324fcabe8): `bootc container lint`
+passes (10 checks); `/usr/lib/modules` holds only `7.3.8-ogc4.1.fc45.x86_64`, with `vmlinuz` and
+`initramfs.img` (ostree-prepare-root and composefs in it; btrfs and NVMe are built in);
+`modinfo -k` finds `hid_asus_ally` (the Ally's pad IDs `0B05:1ABE` and `0B05:1B4C`) and
+`xone_dongle`, `xone_gip`, `xone_wired`, `xone_gip_gamepad`, all with that kernel's vermagic;
+`scx_lavd`, `scx_loader`, its `/usr` wants link and `/etc/scx_loader.toml` are in place. The Ally
+half waits for the player's go.

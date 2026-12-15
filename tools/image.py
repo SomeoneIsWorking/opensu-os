@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import json
+import re
 import shlex
 import subprocess
 import sys
@@ -11,6 +13,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 IMAGE = "localhost/opensu-os:latest"
 ARCHIVE_NAME = "opensu-os.ociarchive"
+# Universal Blue's cosign key; it signs the akmods image the kernel comes from.
+KERNEL_KEY = ROOT / "keys" / "ublue-os.pub"
 
 
 def run(command: list[str]) -> None:
@@ -18,10 +22,51 @@ def run(command: list[str]) -> None:
     subprocess.run(command, check=True)
 
 
+def kernel_ref() -> str:
+    match = re.search(r"^ARG KERNEL=(\S+)$", (ROOT / "Containerfile").read_text(), re.MULTILINE)
+    if match is None:
+        sys.exit("Containerfile has no `ARG KERNEL=` pin")
+    return match.group(1)
+
+
+def fetch_kernel() -> None:
+    """Copy the pinned kernel image into podman's storage, refusing it unless its signature checks."""
+    ref = kernel_ref()
+    tagged, digest = ref.split("@", 1)
+    repository = tagged.split(":", 1)[0]
+    policy_dir = ROOT / "build" / "kernel-policy"
+    (policy_dir / "registries.d").mkdir(parents=True, exist_ok=True)
+    policy = {
+        "default": [{"type": "reject"}],
+        "transports": {
+            "docker": {
+                repository: [
+                    {
+                        "type": "sigstoreSigned",
+                        "keyPath": str(KERNEL_KEY),
+                        "signedIdentity": {"type": "matchRepository"},
+                    }
+                ]
+            }
+        },
+    }
+    (policy_dir / "policy.json").write_text(json.dumps(policy))
+    (policy_dir / "registries.d" / "kernel.yaml").write_text(
+        f"docker:\n  {repository}:\n    use-sigstore-attachments: true\n"
+    )
+    run([
+        "skopeo", "copy",
+        "--policy", str(policy_dir / "policy.json"),
+        "--registries.d", str(policy_dir / "registries.d"),
+        f"docker://{repository}@{digest}", f"containers-storage:{tagged}",
+    ])
+
+
 def build(_: argparse.Namespace) -> None:
     xone = ROOT / "vendor" / "xone" / "Kbuild"
     if not xone.is_file():
         sys.exit("vendor/xone is empty: run `git submodule update --init`")
+    fetch_kernel()
     run(["podman", "build", "--pull=missing", "-t", IMAGE, "-f", str(ROOT / "Containerfile"), str(ROOT)])
 
 
@@ -45,7 +90,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser(
-        "build", help=f"build the image into podman's storage as {IMAGE}"
+        "build",
+        help=f"check the kernel image's signature, then build the image into podman's storage as {IMAGE}",
     ).set_defaults(func=build)
     sender = commands.add_parser(
         "send",

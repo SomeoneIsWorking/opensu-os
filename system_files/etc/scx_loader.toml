@@ -1,0 +1,3 @@
+# scx_loader starts scx_lavd at boot in its auto mode.
+default_sched = "scx_lavd"
+default_mode = "Auto"
