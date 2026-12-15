@@ -23,10 +23,13 @@ Asked 2026-12-15 (Fedora): get the ROG Ally's fingerprint sensor working on the 
   v1.94.100 plus one commit adding the ID to `focaltech_moc` and its autosuspend hwdb, pinned as
   `vendor/libfprint`. The image builds it with Fedora's own spec from the Koji source RPM (pinned
   by hash) as `libfprint-1.94.100-1.fc45.opensu`, which replaces Fedora's.
-- Sign-in: fprintd and fprintd-pam are in Kinoite already. The image enables authselect's
-  `with-fingerprint`, which puts `pam_fprintd` in `system-auth`; polkit (`pkexec`, KDE's
-  authentication dialogs), sudo and plasmalogin include `system-auth`, and KDE's lock screen uses
-  `kde-fingerprint`. The Ally's kept `/etc` already has `with-fingerprint` from Bazzite.
+- PAM: fprintd and fprintd-pam are in Kinoite already. The image enables authselect's
+  `with-fingerprint` (checked in the image: `pam_fprintd` in `system-auth` and
+  `fingerprint-auth`); polkit (`pkexec`, KDE's authentication dialogs, through `polkit-1`) and sudo
+  include `system-auth`, and KDE's lock screen uses `kde-fingerprint` (`fingerprint-auth`).
+  plasmalogin's greeter uses `password-auth` only and has no fingerprint stack, so the greeter
+  itself takes no finger; the Ally signs in by autologin. The Ally's kept `/etc` already has
+  `with-fingerprint` from Bazzite.
 
 ## Progress
 
