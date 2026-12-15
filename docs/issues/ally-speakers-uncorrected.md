@@ -3,7 +3,7 @@ id: 14
 title: The Ally's speakers have no correction on the image, and Bazzite's had two volumes
 status: open
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 # The Ally's speakers have no correction on the image, and Bazzite's had two volumes
@@ -32,3 +32,37 @@ histories):
 
 The speaker sink was muted at volume 0 on 2026-12-15; that may be the player's choice, so the
 work leaves it alone.
+
+## The image's correction (2026-12-16, Fedora, not yet on the Ally)
+
+`system_files/usr/share/opensu-os/ally-speakers/` carries Bazzite's `game.wav` (Apache-2.0, with
+`LICENSE.Apache-2.0` and `COPYRIGHT`) and the image's own graph. `opensu-os-ally-speakers.service`
+links its two fragments into `/etc/pipewire/pipewire.conf.d` and `/etc/wireplumber/wireplumber.conf.d`
+when `board_name` is `RC71L`, and removes them on any other board.
+
+- One visible sink, "ROG Ally" (`ally-speakers`), plays into the card sink. A WirePlumber rule gives
+  the card sink the class `Audio/Sink/Internal`. pipewire-pulse lists and WirePlumber picks as
+  default only the exact `Audio/Sink`, so Plasma shows one device with one volume.
+- The speakers get the convolved signal and the headphones the dry one. `ally-speakers.lua` reads the
+  card's active output route and sets the filter's `share:Offset` (1 on `analog-output-speaker`,
+  0 otherwise). A Q 0.5 lowpass at 30 Hz fades the share, so plugging in or out has no gap and no
+  click. The same script keeps the card sink unmuted at 100%.
+- PipeWire 1.6.12's builtin `ramp` is no use for the fade: its control ports declare no range, and
+  `filter-graph.c` `port_set_control_value` clamps every control to [min, max], so Start, Stop and
+  Duration are always 0. The fade is a `sine` node at 0 Hz (a constant equal to `Offset`) through
+  `bq_lowpass` instead.
+- The filter's output stream must not set `node.dont-fallback`. With it, WirePlumber's
+  `find-defined-target.lua` destroys the filter when its target is not there yet, which is always
+  the case at start, since PipeWire loads the filter before the card appears.
+
+Shown in a container of the image (PipeWire, pipewire-pulse and WirePlumber, a null sink named as
+the card's): the filter links to the hidden sink, and `pactl list short sinks` lists only
+`ally-speakers`, which is also the default. A 440 Hz tone across speaker → headphones → speaker
+reads 0.33 corrected (+1.0 dB, the response's gain at 440 Hz) and 0.30 dry. The largest
+sample-to-sample step through both switches is 0.0192, the ceiling for a clean sine at that peak,
+so there is no click. The level dips by at most 2.2 dB for 20 to 30 ms, from the phase difference
+between the corrected and dry signals, and is never silent. With the card sink set to 0.4 and
+muted, the script put it back to 1.00 unmuted.
+
+Still to show on the Ally after the switch: the route following on real headphones in and out, with
+no gap or click by ear, and the player's current state (muted, 0) moved onto "ROG Ally".

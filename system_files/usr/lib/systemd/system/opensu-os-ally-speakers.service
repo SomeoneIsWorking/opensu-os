@@ -1,0 +1,10 @@
+[Unit]
+Description=Enable the ROG Ally speaker correction on RC71L boards
+Before=systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/opensu-os/ally-speakers
+
+[Install]
+WantedBy=multi-user.target

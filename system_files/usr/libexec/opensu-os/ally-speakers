@@ -1,0 +1,14 @@
+#!/bin/sh
+# Links the ROG Ally (RC71L) speaker fragments into /etc on that board and removes them on any other.
+set -eu
+src=/usr/share/opensu-os/ally-speakers
+board=$(cat /sys/class/dmi/id/board_name 2>/dev/null || true)
+for dir in pipewire/pipewire.conf.d wireplumber/wireplumber.conf.d; do
+    link=/etc/$dir/50-ally-speakers.conf
+    if [ "$board" = RC71L ]; then
+        mkdir -p "/etc/$dir"
+        ln -sfn "$src/${dir#*/}/50-ally-speakers.conf" "$link"
+    elif [ -L "$link" ]; then
+        rm "$link"
+    fi
+done

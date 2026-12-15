@@ -1,0 +1,6 @@
+game.wav, and the convolver part of pipewire.conf.d/50-ally-speakers.conf, come from
+ublue-os/bazzite at commit a93037d5,
+system_files/deck/shared/usr/share/pipewire/hardware-profiles/asustek computer inc.-rog ally rc71l_rc71l/,
+Copyright the Bazzite contributors, under the Apache License 2.0 (LICENSE.Apache-2.0).
+Bazzite took them from a repository it calls "Aru's repo"; the impulse response's original
+author is not named. The wet and dry crossfade that follows the output route is this image's.
