@@ -26,10 +26,25 @@ logical). Each key is about 287 px wide, the row needing about 2880 px, and the 
 `Screen.height` tall and, with `panelFillScreenWidth`, `Screen.width` wide
 (`src/styles/breeze/style.qml`, `src/qml/main.qml`). The measured size is that of a 1920x1080
 `Screen` drawn at scale 1.5, so the panel's window takes the output's pixel size for its logical
-size. The keyboard logged "There are no outputs - creating placeholder screen" at 18:54:11, before
-the test. Not yet known: whether a freshly started plasma-keyboard sizes itself right, and the
-overflow begins only after the output goes away and comes back (screen off), or whether it is wrong
-from the start. The same layout plus the password field is what the player saw.
+size. Cause, shown 2026-12-15: plasma-keyboard keeps the size of the output it was first shown on when
+that output is replaced. At 18:54:11 a USB-C dock was unplugged from the Ally: DP-2 (an external
+1080p screen at scale 1, the only output on while docked) went away, the keyboard logged "There are
+no outputs - creating placeholder screen", and the panel came back at scale 1.5. The keyboard kept
+DP-2's 1920x1080 logical size on the 1280x720 panel. Reproduced on Fedora in the image
+(`kwin_wayland --virtual --output-count 2`, keyboard raised on a 1920x1080 output at scale 1, that
+output then swapped for one at 1280x720 and scale 1.5 with `kscreen-doctor`): the screenshot after
+the swap shows the same overflow, and a keyboard started on the 1.5 output fits (full width, 30% of
+the height). The size comes from `src/qml/main.qml` (`width: Screen.width`, `height: Screen.height`)
+and the Breeze style's `Screen`, and the panel surface is given its output once
+(`QWaylandInputPanelSurface`, `set_toplevel(screen->output(), ...)`); after the swap neither
+follows the new output.
+
+The proper fix is in plasma-keyboard: the panel window follows its screen's changes, setting
+`set_toplevel` again on the new output and sizing from it. Plan 12 replaces plasma-keyboard with
+the image's own keyboard, which reads the output's logical size again when outputs come and go.
+On the Ally the immediate harm is gone: the screen no longer locks and the session signs in by
+itself, so no password has to be typed on it. Until plan 12 or an upstream fix lands, the keyboard
+is the wrong size after docking or undocking until plasma-keyboard restarts (the next sign-in).
 
 Not a fix: turning off `panelFillScreenWidth` or shrinking the keyboard would hide the wrong
 `Screen` size rather than correct it. The image's own keyboard (plan 12, `docs/plans/own-keyboard.md`)
