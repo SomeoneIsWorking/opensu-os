@@ -17,8 +17,12 @@ for Armoury Crate, and `KEY_F16`, `KEY_F17` and `KEY_F18` for Command Center and
 buttons. Nothing on the image turns those into pad buttons: neither HHD nor InputPlumber is
 installed. On Bazzite, InputPlumber ran beside the pad.
 
-Decided 2026-12-16 (the player, through the coordinator): the image ships InputPlumber with its
-own ROG Ally device config. Armoury Crate becomes Guide and Command Center the quick access
-button, both in one virtual pad with the `xpad` pad's buttons. The M1/M2 back buttons, rumble and
-the stick ring lights have to keep working. Proof on the Ally: `evtest` on the composite pad shows
-`BTN_MODE`, then the player presses the buttons.
+Decided 2026-12-16 (the player, through the coordinator): no InputPlumber. The player also wants
+calibrated virtual pads for the whole OS, and openSU's pad code already owns calibration and Hall
+stick correction, so the OS's one owner of virtual pads is an openSU pad service. It grabs the
+physical pads, applies calibration, merges the Ally's Config keys as Guide and the quick access
+button, and offers uinput pads to every program. InputPlumber beside it would be a second owner
+of virtual pads, and the two would fight. openSU builds the service. The image ships it as a
+unit, the way it ships `opensu-input-method` (from the pinned `vendor/opensu`). Proof on the
+Ally: `evtest` on the service's pad shows `BTN_MODE`, then the player presses the buttons. The
+M1/M2 back buttons, rumble and the stick ring lights have to keep working.
