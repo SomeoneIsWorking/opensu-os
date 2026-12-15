@@ -11,6 +11,9 @@ Asked 2026-12-15 (Fedora), after the lock screen's keyboard overflowed the Ally'
 ([lock-screen-keyboard-overflows](../issues/lock-screen-keyboard-overflows.md)): the image ships an
 on-screen keyboard of our own instead of relying on Plasma's.
 
+The player, the same day: openSU already has its daisy keyboard; the OS keyboard reuses it rather
+than a new one.
+
 ## Design
 
 One keyboard for the OS and openSU: the image's input method is openSU's on-screen keyboard
