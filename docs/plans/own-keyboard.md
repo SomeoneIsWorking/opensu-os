@@ -13,7 +13,79 @@ on-screen keyboard of our own instead of relying on Plasma's.
 
 ## Design
 
-To be written: how it plugs into KWin (the Wayland input-method protocol, as plasma-keyboard does),
-where it shows (desktop, lock screen, greeter), driven by touch and pad, and whether it shares its
-layout and look with openSU's own keyboard (openSU `docs/issues/on-screen-keyboard.md`) through one
-implementation rather than two.
+One keyboard for the OS and openSU: the image's input method is openSU's on-screen keyboard
+(openSU `docs/design/on-screen-keyboard.md`: the daisy wheel by default, the regular grid as the
+other style) run as KWin's input method, not a second keyboard written beside it.
+
+### Into KWin
+
+- KWin starts the program named by `kwinrc` `[Wayland] InputMethod` (a desktop file) and hands it a
+  private connection (`WAYLAND_SOCKET`); only that client is offered `zwp_input_method_v1` and
+  `zwp_input_panel_v1` (input-method-unstable-v1, which plasma-keyboard speaks; KWin's input
+  method is not `zwp_input_method_v2`). Text fields reach KWin through text-input v1, v2 or v3 and
+  KWin forwards them to the method.
+- The method: `activate` and `deactivate` give and take a `zwp_input_method_context_v1` for the
+  focused field; characters go out with `commit_string`, Backspace, Return, Tab and the arrows with
+  `keysym` (the wheel's caret moves too); `content_type` picks the start set (digits for a PIN or
+  number field) and a password purpose hides the preview line; `surrounding_text` is not kept: the
+  keyboard holds no text, as in openSU.
+- The panel: one SDL window whose `wl_surface` takes the `zwp_input_panel_surface_v1` role
+  (`set_toplevel` on the field's output, `position_center_bottom`; SDL3 leaves the role to the
+  program with `SDL_PROP_WINDOW_CREATE_WAYLAND_SURFACE_ROLE_CUSTOM_BOOLEAN`), drawn with gpu2d as
+  openSU draws. It lays out in the output's logical size (xdg-output) at the surface's fractional
+  scale, docked in at most a fifth of the screen's height as in openSU, never wider than the
+  output: the size comes from the output the panel is on, read again when outputs come and go
+  (issue 11's keyboard came out 1.5 times the screen's width at scale 1.5).
+- KWin shows the panel while a field is active and the virtual keyboard is wanted (touch led, or
+  `forceActivate` from the panel's tray toggle); the method hides it on `deactivate`.
+
+### Where it shows
+
+- Desktop: every application with a text field, through the session's KWin.
+- Lock screen: `kscreenlocker_greet` is a client of the same KWin, so its password field gets the
+  same keyboard with no extra work. With screen locking off on the Ally (2026-12-15) this matters
+  for other machines and for a later choice to lock again.
+- Greeter: plasmalogin's greeter runs its own `kwin_wayland` as the `plasmalogin` user, which reads
+  the system `kwinrc`. The image sets `[Wayland] InputMethod` in `/etc/xdg/kwinrc`, so greeter and
+  session start ours; the kept-home migration rewrites a user's `InputMethod` only when it names
+  plasma-keyboard (a user's own choice of another method stays). plasma-keyboard and its KCM leave
+  the image once ours is shown on all three.
+
+### Touch and pad
+
+- Touch and the mouse arrive on the panel's surface as for any window (SDL), the keys being parts
+  as in openSU (`KeyboardChrome`: a tap presses A on the key).
+- Pad: while the panel is shown the method reads the pads through SDL's gamepad API and drives the
+  keyboard with openSU's buttons (`KeyboardPad`'s mapping: stick petals, A/B/X/Y characters,
+  LB/RB delete and space, LT/RT sets, Start done = Return). The focused application keeps seeing
+  the pad; desktop text fields do not act on pads, and a game asking for text is openSU's case
+  (its Gamescope path), not this one.
+- The style (daisy wheel or grid) is the player's one choice, openSU's `keyboard` setting; with no
+  openSU settings the daisy wheel.
+
+### One implementation with openSU
+
+openSU's keyboard already separates what an input method needs: `ui/on_screen_keyboard` holds no
+text and gives `KeyPress` (text, erase, paste, done), `ui/on_screen_keyboard_painter` draws it on
+gpu2d, `input/keyboard_style` names the style, `app/keyboard_pad` maps the pad. Shared code needs a
+split in openSU (for the openSU session to do; nothing here copies it):
+
+- a library `opensu::keyboard` with `ui/on_screen_keyboard`, `ui/on_screen_keyboard_painter`,
+  `input/keyboard_style` and the pad mapping of `app/keyboard_pad` taken out of the shell's
+  navigator (the part that maps pad buttons to `KeyPress`), linking only gpu2d, `opensu::grid`
+  (`grid_focus`, `home_layout`), the theme and the glyphs;
+- the painter today includes `hud.hpp`, which pulls the top bar, battery, library types and more;
+  what it uses from there (the hint row, button glyphs, panel fade, round shapes, paint) moves
+  into or under the keyboard library so it no longer depends on `opensu_ui`;
+- the input-method program (`opensu-input-method`: the Wayland protocol above, the panel window,
+  the pads) as its own target in openSU next to the shell, since it is openSU's keyboard and builds
+  with openSU's toolchain and gpu2d; the image builds that target from openSU pinned by revision
+  (a submodule, as the xone and libfprint forks are) and installs it with its desktop file.
+
+### Steps
+
+1. openSU: the `opensu::keyboard` split and the `opensu-input-method` target (openSU's session).
+2. Image: build it from the pinned openSU, `/etc/xdg/kwinrc` `InputMethod`, the kept-home rewrite.
+3. Shown on the Ally at scale 1.5: the panel inside the screen on the desktop, the lock screen and
+   the greeter, typed by touch and by the pad, through an output's loss (screen off and on).
+4. plasma-keyboard and `kcm-plasma-keyboard` removed from the image.
