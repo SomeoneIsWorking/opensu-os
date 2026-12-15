@@ -66,3 +66,9 @@ passes (10 checks); `/usr/lib/modules` holds only `7.3.8-ogc4.1.fc45.x86_64`, wi
 `xone_dongle`, `xone_gip`, `xone_wired`, `xone_gip_gamepad`, all with that kernel's vermagic;
 `scx_lavd`, `scx_loader`, its `/usr` wants link and `/etc/scx_loader.toml` are in place. The Ally
 half waits for the player's go.
+
+Step 2, Ally half (2026-12-15, booted `7c947755` after the switch): kernel `7.3.8-ogc4.1.fc45`;
+`scx_loader` running `scx_lavd --autopilot --pinned-slice-us 500`, `/sys/kernel/sched_ext/state`
+`enabled`; `systemctl --failed` empty; the gyro's `bmi323-imu` present. Not shown: paddles and
+lights, since `hid_asus_ally` has no device to bind (`docs/issues/ally-mcu-nkey-missing.md`); xone
+with the dongle's firmware, since no dongle was plugged in.

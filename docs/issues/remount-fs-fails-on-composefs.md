@@ -34,5 +34,5 @@ Fix: the image comments the `/` line out, as Fedora's bootc installs have none.
 `local-fs-pre.target` from `/usr`, runs before `systemd-remount-fs` in the slot bootc's own fstab
 editor uses and leaves a file without such a line untouched. The commented line stays in the file
 with a note. Bazzite's deployment keeps its own `/etc`, so a rollback is unaffected. Shown on the
-Ally's `/etc/fstab` copy: the `/` line commented, the second run a no-op. Not yet seen in a boot of
-the Ally (`docs/plans/kernel.md` step 2).
+Ally's boot of the image (2026-12-15): `/etc/fstab`'s `/` line commented with its note,
+`systemd-remount-fs` active (exited), `systemctl --failed` empty.
