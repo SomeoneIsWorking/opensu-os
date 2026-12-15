@@ -9,6 +9,7 @@ Current focus: G006 for G001, the image's own kernel with the Ally's pad driver 
 | Libraries openSU's Ally build links (RPM Fusion FFmpeg and x264, Mesa freeworld VA-API, Gamescope's wlroots, liftoff, seat, xcb-errors, LuaJIT) | partial | in the image, not run |
 | Tuned kernel with the Ally's and CachyOS's patches (G006) | partial | OGC's kernel 7.3.8-ogc4.1 (Bazzite's) replaces Fedora's, signature-checked, with its initramfs, and `scx_lavd` starts through `scx_loader`; checked in the image on Fedora, not booted (`docs/plans/kernel.md` step 2); CachyOS comparison not measured (step 3) |
 | The Ally's own pad, paddles, gyro and lights | partial | `hid_asus_ally` is in the image's kernel (modinfo); not yet booted on the Ally, where the last boot of the image (Fedora's kernel) had the pad as an Xbox pad only |
+| The Ally's power limits (TDP) | missing | `docs/issues/power-limits-missing.md` |
 | openSU's session at sign-in | missing | openSU installs its session entry itself (Power › Install session mode) |
 | Pairing and disconnect from openSU (G002) | missing | |
 | Desktop-mode system app (G003) | missing | |

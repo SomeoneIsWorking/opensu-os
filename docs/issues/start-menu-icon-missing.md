@@ -10,7 +10,11 @@ updated: 2026-12-15
 
 Reported 2026-12-15 (Fedora), from the image's boot on the Ally (2026-12-11): the start menu's
 button on the panel showed no icon. Expected: the launcher icon, as on Fedora Kinoite.
-The player said the image has other problems besides this one; not yet listed.
+The player said the image has other problems besides this one. Checked 2026-12-15 with the Ally's
+whole Plasma config (themes, KWin, shortcuts, power, GTK, autostart) in a session on the image with
+OGC's kernel: the desktop, panel, splash and wallpaper come up as on a fresh home (Vapor's missing
+look, splash, style and colours fall back to the image's); the one gap is
+`docs/issues/power-limits-missing.md`. The failed unit is `docs/issues/remount-fs-fails-on-composefs.md`.
 
 Reproduced with the Ally's own `plasma-org.kde.plasma.desktop-appletsrc`, `kdeglobals` and
 `plasmashellrc` in a Plasma session inside the image (KWin's virtual output): the start button
