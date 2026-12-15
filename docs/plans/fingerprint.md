@@ -33,5 +33,9 @@ Asked 2026-12-15 (Fedora): get the ROG Ally's fingerprint sensor working on the 
 
 ## Progress
 
+- On the Ally's boot of image 6810715f (2026-12-15): libfprint `1.94.100-1.fc45.opensu`, fprintd
+  lists the sensor as "Focaltech MOC Sensors", `with-fingerprint` and `pam_fprintd` in place; no
+  finger enrolled. fprintd's polkit refuses a non-active (ssh) session, so enrolment runs in the
+  KDE session or as root.
 - Not yet shown: an enrolment, an unlock and a `pkexec true` from the KDE session accepted by touch
   on the Ally, which need the player's finger.
