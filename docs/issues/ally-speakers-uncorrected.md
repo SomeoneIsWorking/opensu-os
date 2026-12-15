@@ -64,5 +64,14 @@ so there is no click. The level dips by at most 2.2 dB for 20 to 30 ms, from the
 between the corrected and dry signals, and is never silent. With the card sink set to 0.4 and
 muted, the script put it back to 1.00 unmuted.
 
-Still to show on the Ally after the switch: the route following on real headphones in and out, with
+On the Ally, image `7a06e8e1` (2026-12-16 00:51 boot):
+- The enable unit linked both fragments.
+- `pactl list sinks` lists one sink, "ROG Ally" (`ally-speakers`), the default when no other
+  output was configured. A configured default (the TV's HDMI, chosen earlier) still outranks it,
+  since a configured default comes before priority.
+- The card sink is pinned at 100% and unmuted.
+- With the speaker route active, the share reads 1.0.
+- The player's speaker volume at the time (0.25, unmuted) was moved onto "ROG Ally".
+
+Still to show on the Ally: the route following on real headphones in and out, with
 no gap or click by ear, and the player's current state (muted, 0) moved onto "ROG Ally".

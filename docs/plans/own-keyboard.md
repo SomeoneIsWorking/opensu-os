@@ -111,3 +111,6 @@ split in openSU (for the openSU session to do; nothing here copies it):
   `reconfigure` does not swap the method. openSU's keyboard comes at the next sign-in, which is
   still to be shown, along with the greeter (an autologin machine shows the greeter only after a
   sign-out).
+- At the next sign-in (2026-12-16 00:51, image `7a06e8e1`) KWin started openSU's keyboard. A forced
+  show draws it at the screen's foot over the desktop. The process is openSU's own install in
+  `~/.local/bin`, which comes before `/usr/bin` on the path.
