@@ -1,0 +1,11 @@
+#!/bin/sh
+# Comments out the / line of /etc/fstab: / is the image's composefs, mounted from the kernel command line.
+set -eu
+tmp=/etc/fstab.opensu-os-new
+if awk '!/^[[:space:]]*#/ && $2 == "/" { print "# / is the image'\''s composefs, mounted from the kernel command line:"; print "#" $0; found = 1; next }
+        { print } END { exit !found }' /etc/fstab > "$tmp"; then
+    chmod --reference=/etc/fstab "$tmp"
+    mv "$tmp" /etc/fstab
+else
+    rm "$tmp"
+fi

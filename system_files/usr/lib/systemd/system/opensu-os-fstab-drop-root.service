@@ -1,0 +1,11 @@
+[Unit]
+Description=Comment out the / line an /etc/fstab kept from another system carries
+DefaultDependencies=no
+After=systemd-fsck-root.service bootc-fstab-edit.service
+Before=systemd-remount-fs.service local-fs-pre.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/opensu-os/fstab-drop-root
