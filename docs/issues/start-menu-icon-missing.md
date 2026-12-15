@@ -1,7 +1,7 @@
 ---
 id: 3
 title: The KDE start menu's icon is missing
-status: open
+status: resolved
 created: 2026-12-15
 updated: 2026-12-15
 ---
@@ -12,6 +12,20 @@ Reported 2026-12-15 (Fedora), from the image's boot on the Ally (2026-12-11): th
 button on the panel showed no icon. Expected: the launcher icon, as on Fedora Kinoite.
 The player said the image has other problems besides this one; not yet listed.
 
-Not yet traced. Kickoff's default icon is the distributor logo (`start-here-kde-plasma`, or the
-icon named by `LOGO` in `/etc/os-release`); a name the image's icon themes do not carry shows
-nothing.
+Reproduced with the Ally's own `plasma-org.kde.plasma.desktop-appletsrc`, `kdeglobals` and
+`plasmashellrc` in a Plasma session inside the image (KWin's virtual output): the start button
+showed a generic file icon, and the pins of Steam, Lutris and Bazaar showed blank icons.
+
+Cause: the Ally's home is kept from Bazzite, which applied Valve's Vapor look
+(`LookAndFeelPackage=com.valve.vapor.desktop`). That look's setup script set Kickoff's icon to
+`distributor-logo-steamdeck`, and Bazzite pinned apps it ships. The image has neither the look nor
+the icon nor those apps.
+
+Fix: `system_files/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/opensu-os-home-from-another-system.js`,
+a Plasma update script run once per user. When the home names a look-and-feel package the image
+does not have, launchers get the image's icon (`start-here`, Fedora's) and task-manager pins of
+apps not installed are dropped. Shown in the same session: the Fedora logo on the start button,
+pins System Settings and Dolphin (Zen, a Flatpak in `/var`, stays on the Ally). The wallpaper
+needed nothing: Plasma already falls back to the default when Bazzite's file is gone. Bazzite's
+Vapor colours in `kdeglobals` are left as they are. Not yet seen on the Ally: it boots the image
+again only after the kernel plan's checks (`docs/plans/kernel.md`).
