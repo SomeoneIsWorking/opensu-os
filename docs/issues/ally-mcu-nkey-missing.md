@@ -29,8 +29,25 @@ brought the N-KEY device up on 1-3, `hid_asus_ally` bound to it ("Created Ally R
 "Created Ally gamepad attributes") and `ally:rgb:joystick_rings` appeared. It also logged "The MCU
 firmware version must be 319 or greater to avoid issues with suspend".
 
+Why Bazzite had the pad, read on the Ally 2026-12-15 from its kept deployment (`c0979124`): it
+does nothing the image lacks. Its kargs (`quiet rhgb`, `amdgpu.ppfeaturemask`,
+`bluetooth.disable_ertm=1`, the last two kept in the image's boot entry too) and modprobe files have
+no Ally option; InputPlumber's Ally udev rules (`99-inputplumber-device-setup.rules`) are commented
+out; no unit or script touches `CSEE` or `mcu_powersave`; `bazzite-hardware-setup` only drops
+`amd_iommu=off` on the Ally. Its kernel (7.3.6-ogc4.1) has the same gate. What carries the MCU's
+USB power is the MCU itself: on the image's boot of 2026-12-15 18:46, a warm reboot from a session
+where the resume had powered it, `0b05:1abe` enumerated at 1.17 s, before `asus_wmi` loaded at
+10.5 s, and `hid_asus_ally` bound with no help. Only the suspend path switches it:
+`asus_hotk_prepare` sends `0xB7` (off) and the s2idle restore `0xB8` (on), both gated on the
+`asus_rog_ally_device` table, which does match `RC71L`. So on Bazzite as on the image the pad is
+up after any sleep and wake, which the Ally goes through daily, and stays up through warm reboots;
+a boot that finds it off (as the switch's boot did, from Bazzite) keeps it off until the next
+sleep, because the boot-time `0xB8` never runs on `RC71L`. Not shown: what left it off before the
+switch; Bazzite's journal from before 2026-12-15 16:54 has been rotated away.
+
 Proper fix: the kernel's gate matching `RC71L` (the Ally 1's only board name), in asus-wmi. The
 image boots OGC's prebuilt kernel, so this needs either the patch sent to OGC and upstream (the
 player's call: no upstream contact without asking) or the image's own kernel build
 (`docs/plans/kernel.md` step 3). No stopgap in the image: calling the ACPI method from userspace
-needs a module the kernel does not ship.
+needs a module the kernel does not ship, and an s2idle cycle at boot
+would be a workaround for the gate, not a fix.
