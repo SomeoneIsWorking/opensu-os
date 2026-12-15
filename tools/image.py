@@ -63,9 +63,9 @@ def fetch_kernel() -> None:
 
 
 def build(_: argparse.Namespace) -> None:
-    xone = ROOT / "vendor" / "xone" / "Kbuild"
-    if not xone.is_file():
-        sys.exit("vendor/xone is empty: run `git submodule update --init`")
+    for marker in (ROOT / "vendor" / "xone" / "Kbuild", ROOT / "vendor" / "libfprint" / "meson.build"):
+        if not marker.is_file():
+            sys.exit(f"{marker.parent.relative_to(ROOT)} is empty: run `git submodule update --init`")
     fetch_kernel()
     run(["podman", "build", "--pull=missing", "-t", IMAGE, "-f", str(ROOT / "Containerfile"), str(ROOT)])
 

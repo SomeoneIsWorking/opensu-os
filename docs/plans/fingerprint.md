@@ -1,7 +1,7 @@
 ---
 id: 6
 title: The Ally's fingerprint sensor
-status: planned
+status: in-progress
 created: 2026-12-15
 ---
 
@@ -11,5 +11,24 @@ Asked 2026-12-15 (Fedora): get the ROG Ally's fingerprint sensor working on the 
 
 ## Design
 
-To be written once the sensor is identified on the Ally (USB id, whether libfprint has a driver for
-it, what Bazzite does) and the image's fprintd, PAM and KDE sign-in setup is read.
+- Sensor: `2808:a753`, "Focaltech FT9769 ESS" on USB 1-5, one vendor interface (class `0xdc`) with
+  bulk OUT `0x01` and bulk IN `0x82`. Fedora's libfprint 1.94.100 (Bazzite ships the same) does
+  not list it; no upstream merge request or fork found for this ID (Universal Blue's forum says no
+  driver). Its siblings, FocalTech's FT9365 ESS parts (`2808:6553` merged, `2808:a573` in MR !657),
+  are supported by adding the ID to `focaltech_moc`.
+- Shown 2026-12-15 on the Ally: libfprint 1.94.100 with `0x2808:0xa753` added to `focaltech_moc`
+  opens the sensor, runs the driver's whole init and reports a match-on-chip sensor with storage
+  and identify, 20 enrolment stages (a probe through `LD_LIBRARY_PATH`, nothing installed).
+- Driver: the player's fork `SomeoneIsWorking/libfprint` (private, branch `opensu`), upstream
+  v1.94.100 plus one commit adding the ID to `focaltech_moc` and its autosuspend hwdb, pinned as
+  `vendor/libfprint`. The image builds it with Fedora's own spec from the Koji source RPM (pinned
+  by hash) as `libfprint-1.94.100-1.fc45.opensu`, which replaces Fedora's.
+- Sign-in: fprintd and fprintd-pam are in Kinoite already. The image enables authselect's
+  `with-fingerprint`, which puts `pam_fprintd` in `system-auth`; polkit (`pkexec`, KDE's
+  authentication dialogs), sudo and plasmalogin include `system-auth`, and KDE's lock screen uses
+  `kde-fingerprint`. The Ally's kept `/etc` already has `with-fingerprint` from Bazzite.
+
+## Progress
+
+- Not yet shown: an enrolment, an unlock and a `pkexec true` from the KDE session accepted by touch
+  on the Ally, which need the player's finger.

@@ -1,7 +1,7 @@
 ---
 id: 8
 title: The Ally's N-KEY device is missing on the image, so hid_asus_ally never binds
-status: investigating
+status: open
 created: 2026-12-15
 updated: 2026-12-15
 ---
@@ -20,9 +20,17 @@ error. The gyro is a separate device and is present (`iio:device0`, `bmi323-imu`
 force-load `hid_asus_ally`, so it loaded there by the device's modalias. The image's 2026-12-11 boot
 (Fedora's kernel) also had the pad as an Xbox pad only.
 
-Lead, not yet proven: OGC's `asus-wmi` powers the MCU's USB back on at boot
-(`\_SB.PCI0.SBRG.EC0.CSEE` with `0xB8`, "especially important for the Ally 1 after a reboot") only
-under `dmi_match(DMI_BOARD_NAME, "RC71")`, an exact match this Ally (`RC71L`) never meets; it also
-powers it off in PM prepare and on only on s2idle restore. Both boots of the image followed a warm
-reboot from Bazzite. Next: one s2idle cycle with an RTC wake on the idle Ally (prepare sends `0xB7`,
-restore `0xB8`) to see whether the N-KEY device comes back.
+Cause, shown 2026-12-15: `drivers/platform/x86/asus-wmi.c:asus_wmi_add` powers the MCU's USB on at
+boot (`\_SB.PCI0.SBRG.EC0.CSEE` with `0xB8`, "especially important for the Ally 1 after a
+reboot") only under `dmi_match(DMI_BOARD_NAME, "RC71")`, an exact string compare that this Ally's
+board name `RC71L` never meets; OGC's kernel and mainline carry the same line. Shown on the Ally:
+one s2idle cycle with an RTC wake (`rtcwake -m freeze -s 20`), whose restore sends the same `0xB8`,
+brought the N-KEY device up on 1-3, `hid_asus_ally` bound to it ("Created Ally RGB LED controls",
+"Created Ally gamepad attributes") and `ally:rgb:joystick_rings` appeared. It also logged "The MCU
+firmware version must be 319 or greater to avoid issues with suspend".
+
+Proper fix: the kernel's gate matching `RC71L` (the Ally 1's only board name), in asus-wmi. The
+image boots OGC's prebuilt kernel, so this needs either the patch sent to OGC and upstream (the
+player's call: no upstream contact without asking) or the image's own kernel build
+(`docs/plans/kernel.md` step 3). No stopgap in the image: calling the ACPI method from userspace
+needs a module the kernel does not ship.

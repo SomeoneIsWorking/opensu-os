@@ -1,3 +1,7 @@
 [submodule "vendor/xone"]
 	path = vendor/xone
 	url = https://github.com/SomeoneIsWorking/xone.git
+[submodule "vendor/libfprint"]
+	path = vendor/libfprint
+	url = https://github.com/SomeoneIsWorking/libfprint.git
+	branch = opensu
