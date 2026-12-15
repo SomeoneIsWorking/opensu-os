@@ -1,7 +1,7 @@
 ---
 id: 10
 title: The Ally calls itself fedora after the switch
-status: investigating
+status: resolved
 created: 2026-12-15
 updated: 2026-12-15
 ---
@@ -19,3 +19,6 @@ had; the name was the old OS's default.
 Fix: the image's `os-release` carries `DEFAULT_HOSTNAME="opensu"`, so a machine without a name of
 its own no longer takes Fedora's; a static name set with `hostnamectl` lives in `/etc/hostname`
 and is kept across switches as it is. On the Ally the static hostname is set back to `bazzite`.
+
+Shown on the Ally's boot of image 6810715f (2026-12-15): `hostnamectl` and `/etc/hostname` say
+`bazzite`.

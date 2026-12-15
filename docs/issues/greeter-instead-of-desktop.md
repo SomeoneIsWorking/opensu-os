@@ -1,7 +1,7 @@
 ---
 id: 7
 title: The Ally stopped at the login screen after the switch
-status: investigating
+status: resolved
 created: 2026-12-15
 updated: 2026-12-15
 ---
@@ -35,4 +35,9 @@ manager:
 
 Shown in the image's container with the Ally's two `sddm.conf.d` files: no user leaves the wizard
 alone; user `bazzite` gives the flag and `User=bazzite`, `Session=plasma`; a second run and an
-existing plasmalogin autologin change nothing. Status moves to resolved with the Ally's boot.
+existing plasmalogin autologin change nothing.
+
+Shown on the Ally 2026-12-15 (image 6810715f, the hand-made autologin file moved out first): the
+unit wrote `/etc/plasma-setup-done` and `User=bazzite`, `Session=plasma`; plasma-setup was skipped
+on its condition and plasmalogin signed `bazzite` in to a KDE Wayland session (`plasmashell`
+running) with nobody at the device; no failed units.
