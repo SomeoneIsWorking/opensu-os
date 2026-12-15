@@ -34,6 +34,6 @@ service (`opensu-pads.service`). Its udev rule, `72-opensu-pads.rules`, asks `op
 of every joystick node and takes `uaccess` from the ones the service serves, so the seat's user
 and its programs see only "openSU pad". The service grabs the Config device and the N-KEY keyboard:
 the left button is a Guide tap, the right one Guide + A, and M1 and M2 (remapped by the service to
-`KEY_F14` and `KEY_F15`) are L4 and R4. Design: openSU's `docs/plans/os-pad-service.md` (plan 315).
+`KEY_F14` and `KEY_F15`) are L4 and R4. Design: openSU's `docs/plans/os-pad-service.md` (plan 317).
 To show on the Ally: `evtest` on "openSU pad" sees `BTN_MODE` from the buttons, a program outside
 openSU lists one pad, then the player presses the buttons.
