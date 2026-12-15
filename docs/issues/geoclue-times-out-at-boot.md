@@ -30,7 +30,7 @@ Cause (the 01:00 boot, stacks taken while it hung): GLib 2.90.1 deadlocks, GLib 
   waits on the VFS init the main thread owns.
 - Whether it happens depends on timing at boot, not on the kernel. GLib fixed it in 2.90.2
   (MR 5418, backported in MR 5460); Fedora 45 has had 2.90.2 as stable since 2026-12-12, and the
-  image's base pin carries 2.90.1.
+  image's base pin carried 2.90.1 until it moved to Kinoite 45.20261215.0 (glib2 2.90.2).
 
 Decision (the player, 2026-12-16): nothing on the machine needs a location service. Neither openSU
 nor the image uses geoclue; only Plasma's night light asked it for sunset times. The image masks
