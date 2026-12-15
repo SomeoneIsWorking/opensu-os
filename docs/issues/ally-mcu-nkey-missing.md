@@ -51,3 +51,6 @@ player's call: no upstream contact without asking) or the image's own kernel bui
 (`docs/plans/kernel.md` step 3). No stopgap in the image: calling the ACPI method from userspace
 needs a module the kernel does not ship, and an s2idle cycle at boot
 would be a workaround for the gate, not a fix.
+
+Decided 2026-12-15 (Fedora), the player: both. The RC71L patch goes to OGC's kernel and to mainline,
+and the image carries it in a kernel of our own until it lands there.
