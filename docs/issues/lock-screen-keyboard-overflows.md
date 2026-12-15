@@ -49,3 +49,6 @@ is the wrong size after docking or undocking until plasma-keyboard restarts (the
 Not a fix: turning off `panelFillScreenWidth` or shrinking the keyboard would hide the wrong
 `Screen` size rather than correct it. The image's own keyboard (plan 12, `docs/plans/own-keyboard.md`)
 sizes itself from the output's logical size.
+
+Decided 2026-12-15: plan 12's keyboard replaces plasma-keyboard and is the fix; no plasma-keyboard
+fork, no stopgap, and no report to KDE unless the player asks.
