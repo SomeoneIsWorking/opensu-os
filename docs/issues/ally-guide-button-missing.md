@@ -26,3 +26,14 @@ of virtual pads, and the two would fight. openSU builds the service. The image s
 unit, the way it ships `opensu-input-method` (from the pinned `vendor/opensu`). Proof on the
 Ally: `evtest` on the service's pad shows `BTN_MODE`, then the player presses the buttons. The
 M1/M2 back buttons, rumble and the stick ring lights have to keep working.
+
+## Fix, in the image (2026-12-16)
+
+The image builds openSU's `opensu-pads` (`OPENSU_PRODUCT=os`) and runs it at boot as a system
+service (`opensu-pads.service`). Its udev rule, `72-opensu-pads.rules`, asks `opensu-pads --udev`
+of every joystick node and takes `uaccess` from the ones the service serves, so the seat's user
+and its programs see only "openSU pad". The service grabs the Config device and the N-KEY keyboard:
+the left button is a Guide tap, the right one Guide + A, and M1 and M2 (remapped by the service to
+`KEY_F14` and `KEY_F15`) are L4 and R4. Design: openSU's `docs/plans/os-pad-service.md` (plan 315).
+To show on the Ally: `evtest` on "openSU pad" sees `BTN_MODE` from the buttons, a program outside
+openSU lists one pad, then the player presses the buttons.

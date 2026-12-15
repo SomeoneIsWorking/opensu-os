@@ -34,12 +34,12 @@ RUN tar -czf /build/SOURCES/libfprint-v1.94.100.tar.gz --exclude=.git -C /src li
     && rpmbuild -bb --define "_topdir /build" --define "dist .fc45.opensu" /build/SPECS/libfprint.spec \
     && mkdir /out && cp /build/RPMS/x86_64/libfprint-1.94.100-*.x86_64.rpm /out/
 
-# openSU's on-screen keyboard as KWin's input method, built from openSU pinned by revision with the
-# lucent and gpu2d revisions openSU pins, on the system's SDL3.
+# openSU's on-screen keyboard as KWin's input method, and its pad service with the service's unit and
+# udev rule, built from openSU pinned by revision with the lucent and gpu2d revisions openSU pins.
 FROM ${BASE} AS input-method
 RUN dnf -y install clang cmake ninja-build pkgconf-pkg-config git-core glslc \
         harfbuzz-devel libpng-devel fontconfig-devel libX11-devel \
-        json-devel fmt-devel libxkbcommon-devel wayland-devel wayland-protocols-devel \
+        json-devel fmt-devel libxkbcommon-devel wayland-devel wayland-protocols-devel systemd-devel \
     && dnf -y builddep SDL3 SDL3_ttf SDL3_image \
     && dnf clean all
 COPY vendor/opensu /src/opensu
@@ -55,12 +55,12 @@ RUN cmake -S /src/opensu/cmake/thirdparty -B /sdl-build -G Ninja -DCMAKE_BUILD_T
         -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
     && cmake --build /sdl-build -j "${JOBS:-$(nproc)}" \
     && cmake --install /sdl-build
-RUN cmake -S /src/opensu -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOPENSU_PRODUCT=input-method \
+RUN cmake -S /src/opensu -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOPENSU_PRODUCT=os \
         -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_INSTALL_PREFIX=/usr \
         -DCMAKE_PREFIX_PATH=/thirdparty -DLUCENT_ROOT=/src/lucent -DGPU2D_ROOT=/src/gpu2d \
         -DLUCENT_BUILD_TESTS=OFF -DGPU2D_BUILD_TESTS=OFF \
     && grep -q 'CMAKE_CXX_COMPILER_ID "Clang"' /build/CMakeFiles/*/CMakeCXXCompiler.cmake \
-    && cmake --build /build --target opensu-input-method -j "${JOBS:-$(nproc)}" \
+    && cmake --build /build --target opensu-input-method opensu-pads -j "${JOBS:-$(nproc)}" \
     && DESTDIR=/out cmake --install /build \
     && mkdir -p /out/usr/share \
     && cp -r /src/opensu/assets /out/usr/share/opensu
