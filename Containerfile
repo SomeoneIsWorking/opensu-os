@@ -38,8 +38,9 @@ RUN tar -czf /build/SOURCES/libfprint-v1.94.100.tar.gz --exclude=.git -C /src li
 # lucent and gpu2d revisions openSU pins, on the system's SDL3.
 FROM ${BASE} AS input-method
 RUN dnf -y install clang cmake ninja-build pkgconf-pkg-config git-core glslc \
-        SDL3-devel SDL3_ttf-devel SDL3_image-devel harfbuzz-devel libpng-devel fontconfig-devel libX11-devel \
+        harfbuzz-devel libpng-devel fontconfig-devel libX11-devel \
         json-devel fmt-devel libxkbcommon-devel wayland-devel wayland-protocols-devel \
+    && dnf -y builddep SDL3 SDL3_ttf SDL3_image \
     && dnf clean all
 COPY vendor/opensu /src/opensu
 RUN for pin in LUCENT GPU2D; do \
@@ -48,14 +49,20 @@ RUN for pin in LUCENT GPU2D; do \
         && git -C "/src/$1" checkout -q FETCH_HEAD || exit 1; \
     done
 ARG JOBS=
-RUN cmake -S /src/opensu -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOPENSU_PRODUCT=input-method \
+# openSU's SDL fork, whose GPU API gives the keyboard panel a transparent Wayland window.
+RUN cmake -S /src/opensu/cmake/thirdparty -B /sdl-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/thirdparty -DOPENSU_THIRDPARTY_COMPONENT=SDL \
         -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
-        -DLUCENT_ROOT=/src/lucent -DGPU2D_ROOT=/src/gpu2d -DOPENSU_BUILD_SDL_FORK=OFF \
+    && cmake --build /sdl-build -j "${JOBS:-$(nproc)}" \
+    && cmake --install /sdl-build
+RUN cmake -S /src/opensu -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOPENSU_PRODUCT=input-method \
+        -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_INSTALL_PREFIX=/usr \
+        -DCMAKE_PREFIX_PATH=/thirdparty -DLUCENT_ROOT=/src/lucent -DGPU2D_ROOT=/src/gpu2d \
         -DLUCENT_BUILD_TESTS=OFF -DGPU2D_BUILD_TESTS=OFF \
     && grep -q 'CMAKE_CXX_COMPILER_ID "Clang"' /build/CMakeFiles/*/CMakeCXXCompiler.cmake \
     && cmake --build /build --target opensu-input-method -j "${JOBS:-$(nproc)}" \
-    && mkdir -p /out/usr/bin /out/usr/share \
-    && cp /build/src/opensu-input-method /out/usr/bin/ \
+    && DESTDIR=/out cmake --install /build \
+    && mkdir -p /out/usr/share \
     && cp -r /src/opensu/assets /out/usr/share/opensu
 
 FROM ${BASE}
