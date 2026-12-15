@@ -1,23 +1,19 @@
 ---
 id: 17
-title: No secret service on the Ally, so openSU cannot keep its SteamGridDB key
-status: open
+title: openSU's keyring attempt fails on the Ally, and its file store keeps the key
+status: resolved
 created: 2026-12-16
 updated: 2026-12-16
 ---
 
-# No secret service on the Ally, so openSU cannot keep its SteamGridDB key
+# openSU's keyring attempt fails on the Ally, and its file store keeps the key
 
 Seen 2026-12-16 on the Ally's boot of the image: openSU logs `[steamgriddb:warn] saved key: the
-keyring: The name is not activatable`. Nothing owns `org.freedesktop.secrets` on the session bus.
+keyring: The name is not activatable`, because nothing owns `org.freedesktop.secrets` on the session
+bus. The kept home's `~/.config/kwalletrc` (written 2026-03-20, on Bazzite) has
+`[org.freedesktop.secrets] apiEnabled=false`, and no other keyring is installed.
 
-Cause: the kept home's `~/.config/kwalletrc` (written 2026-03-20, on Bazzite) has
-`[org.freedesktop.secrets] apiEnabled=false`, which turns off KWallet's Secret Service. Nothing else
-provides it: no gnome-keyring, KeePassXC or similar is installed, and Bazzite's deployment shipped no
-default for it. Any app that stores secrets through libsecret fails the same way. The same happened
-on Bazzite, so the image did not cause it.
-
-Expected: KWallet serves `org.freedesktop.secrets` and openSU keeps the key.
-
-Not yet changed: `apiEnabled=false` may be the player's own choice, so turning it back on is the
-player's call.
+Not a defect. openSU's secret store falls back to its owner-only file by design. The next log line
+reads `[steamgriddb] connected, key kept in a private file`, and
+`~/.config/opensu/secrets/steamgriddb-api-key` is 0600. The player does not use KDE Wallet, so
+`kwalletrc` stays as it is.
