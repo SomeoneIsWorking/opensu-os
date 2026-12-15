@@ -39,19 +39,21 @@ The image is not booted on the Ally again until step 2's checks pass.
 
 Step 1 (2026-12-15):
 
-- Source: Universal Blue's akmods image, as Bazzite takes it, `ghcr.io/ublue-os/akmods:ogc-45-<kernel>`
-  pinned by tag and digest in `Containerfile` (`ARG KERNEL`), now `7.3.8-ogc4.1.fc45`. Its
-  `/kernel-rpms` replace Fedora's `kernel`, `kernel-core`, `kernel-modules`, `-modules-core` and
-  `-modules-extra` (OGC's `kernel-modules` provides the last two); Fedora's `kernel-tools` stay,
-  as on Bazzite. Its kmods (Universal Blue's xone among them) are not used.
-- Signature: the RPMs carry no GPG signature; the image carries a sigstore signature by Universal
-  Blue's cosign key, the one Bazzite's `/etc/containers/policy.json` trusts. The key is tracked as
-  `keys/ublue-os.pub` (identical to the Ally's `/etc/pki/containers/ublue-os.pub`), and
-  `tools.image build` copies the pinned digest into podman's storage through `skopeo copy` under a
-  policy that rejects anything else, before `podman build`. A wrong key is refused. OGC's own
-  `kernel-packages-fedora` artifact was not used, since the akmods image is the one Bazzite boots
-  and its signing key is published.
-- xone: the fork's stage installs OGC's `kernel-devel` from the same image and builds against it.
+- Source, until 2026-12-15: Universal Blue's akmods image of OGC's RPMs (`7.3.8-ogc4.1.fc45`), checked against
+  Universal Blue's cosign key. Replaced the same day by our own build of the same kernel (below), which carries
+  the fork's fixes. The RPMs replace Fedora's `kernel`, `kernel-core`, `kernel-modules`, `-modules-core` and
+  `-modules-extra` (OGC's `kernel-modules` provides the last two); Fedora's `kernel-tools` stay, as on Bazzite.
+- Our build (the player's word 2026-12-15, for `docs/issues/ally-mcu-nkey-missing.md`): `kernel/Containerfile`,
+  run by `tools.image kernel`, builds OGC's Fedora spec (`OpenGamingCollective/kernel-packages` at
+  `v7.3.8-ogc4`, commit `53cfe7da`) in a Fedora 45 container pinned by digest, from kernel.org's
+  `linux-7.3.8.tar.xz`, OGC's `monolithic.patch` for `v7.3.8-ogc4`, then the commits of the player's fork
+  `SomeoneIsWorking/linux` (branch `opensu-7.3.8-ogc4`, pinned by commit, `a4d1014`: the Ally's MCU power-on at
+  boot matching `RC71L`). Every download is pinned by sha256; the tarball and OGC's patch were checked against
+  Greg Kroah-Hartman's and OGC's signing keys when pinned. The config is OGC's shipped one (`kernel/config`, from
+  their `kernel-core-7.3.8-ogc4.1.fc45`), and the release is OGC's plus ours: `7.3.8-ogc4.1.opensu1.fc45`. The
+  result is an image of RPMs in `/kernel-rpms`, the layout the akmods image had, which the image's
+  `Containerfile` takes as `ARG KERNEL`.
+- xone: the fork's stage installs the kernel's `kernel-devel` from the same image and builds against it.
 - `scx_lavd`: `scx-scheds` and `scx-tools` from Terra, Bazzite's source (Fedora 45 does not ship
   them), installed with Terra's GPG key tracked as `keys/RPM-GPG-KEY-terra45` (identical to the
   Ally's) and no Terra repo left in the image. `scx_loader.service` is wanted from `/usr` and

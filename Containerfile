@@ -1,11 +1,11 @@
 # openSU OS: Fedora Kinoite with what openSU needs from the system.
 ARG BASE=quay.io/fedora/fedora-kinoite:45@sha256:18132ef3fa7f15fff0840a433caf230a988c3d22835e6778e4949f8d5e9c8af8
-# OGC's kernel (Bazzite's), as Universal Blue's akmods image of RPMs; tools.image checks its signature.
-ARG KERNEL=ghcr.io/ublue-os/akmods:ogc-45-7.3.8-ogc4.1.fc45.x86_64@sha256:2c96fc2a4ffb2d4b307ef37910e12f192aaa33e78268fabb185cc5dc6a8305e1
+# OGC's kernel (Bazzite's) with the fork's fixes, RPMs built by kernel/Containerfile (`tools.image kernel`).
+ARG KERNEL=localhost/opensu-os-kernel:7.3.8-ogc4.1.opensu1
 
 FROM ${KERNEL} AS kernel
 
-# The player's xone fork, built for OGC's kernel.
+# The player's xone fork, built for the kernel.
 FROM ${BASE} AS xone
 RUN --mount=type=bind,from=kernel,src=/kernel-rpms,dst=/tmp/kernel-rpms \
     dnf -y install /tmp/kernel-rpms/kernel-devel-[0-9]*.rpm gcc make && dnf clean all
@@ -13,14 +13,12 @@ COPY vendor/xone /src/xone
 RUN make -C "/usr/src/kernels/$(ls /usr/src/kernels)" M=/src/xone modules \
     && mkdir /out && cp /src/xone/*.ko /out/
 
-# The Xbox Wireless Dongle's firmware, from Microsoft's driver package, checked by hash.
+# The Xbox Wireless Dongles' firmware, from Microsoft's driver packages, by the fork's own script (it checks each by hash).
 FROM ${BASE} AS dongle-firmware
-ARG DONGLE_CAB=http://download.windowsupdate.com/c/msdownload/update/driver/drvs/2017/07/1cd6a87c-623f-4407-a52d-c31be49e925c_e19f60808bdcbfbd3c3df6be3e71ffc52e43261e.cab
-ARG DONGLE_FIRMWARE_SHA256=48084d9fa53b9bb04358f3bb127b7495dc8f7bb0b3ca1437bd24ef2b6eabdf66
-RUN dnf -y install cabextract && dnf clean all \
-    && curl -fsSL -o /tmp/driver.cab "${DONGLE_CAB}" \
-    && cabextract -F FW_ACC_00U.bin -d /tmp /tmp/driver.cab \
-    && echo "${DONGLE_FIRMWARE_SHA256}  /tmp/FW_ACC_00U.bin" | sha256sum -c
+RUN dnf -y install cabextract && dnf clean all
+COPY vendor/xone/install/firmware.sh /tmp/firmware.sh
+WORKDIR /tmp/firmware
+RUN /tmp/firmware.sh --skip-disclaimer
 
 # libfprint from the player's fork (the Ally's FocalTech sensor), built with Fedora's own spec.
 FROM ${BASE} AS libfprint
@@ -36,8 +34,32 @@ RUN tar -czf /build/SOURCES/libfprint-v1.94.100.tar.gz --exclude=.git -C /src li
     && rpmbuild -bb --define "_topdir /build" --define "dist .fc45.opensu" /build/SPECS/libfprint.spec \
     && mkdir /out && cp /build/RPMS/x86_64/libfprint-1.94.100-*.x86_64.rpm /out/
 
+# openSU's on-screen keyboard as KWin's input method, built from openSU pinned by revision with the
+# lucent and gpu2d revisions openSU pins, on the system's SDL3.
+FROM ${BASE} AS input-method
+RUN dnf -y install clang cmake ninja-build pkgconf-pkg-config git-core glslc \
+        SDL3-devel SDL3_ttf-devel SDL3_image-devel harfbuzz-devel libpng-devel fontconfig-devel libX11-devel \
+        json-devel fmt-devel libxkbcommon-devel wayland-devel wayland-protocols-devel \
+    && dnf clean all
+COPY vendor/opensu /src/opensu
+RUN for pin in LUCENT GPU2D; do \
+        set -- $(python3 -I -c "import sys; sys.path.insert(0, '/src/opensu/tools/check'); import pins; p = pins.${pin}; print(p.name, p.url, p.commit)") \
+        && git init -q "/src/$1" && git -C "/src/$1" fetch -q --depth 1 "$2" "$3" \
+        && git -C "/src/$1" checkout -q FETCH_HEAD || exit 1; \
+    done
+ARG JOBS=
+RUN cmake -S /src/opensu -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOPENSU_PRODUCT=input-method \
+        -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+        -DLUCENT_ROOT=/src/lucent -DGPU2D_ROOT=/src/gpu2d -DOPENSU_BUILD_SDL_FORK=OFF \
+        -DLUCENT_BUILD_TESTS=OFF -DGPU2D_BUILD_TESTS=OFF \
+    && grep -q 'CMAKE_CXX_COMPILER_ID "Clang"' /build/CMakeFiles/*/CMakeCXXCompiler.cmake \
+    && cmake --build /build --target opensu-input-method -j "${JOBS:-$(nproc)}" \
+    && mkdir -p /out/usr/bin /out/usr/share \
+    && cp /build/src/opensu-input-method /out/usr/bin/ \
+    && cp -r /src/opensu/assets /out/usr/share/opensu
+
 FROM ${BASE}
-# OGC's kernel replaces Fedora's; rpm-ostree's kernel-install hook writes its initramfs.
+# The kernel replaces Fedora's; rpm-ostree's kernel-install hook writes its initramfs.
 RUN --mount=type=bind,from=kernel,src=/kernel-rpms,dst=/tmp/kernel-rpms \
     rpm -e --nodeps kernel kernel-core kernel-modules kernel-modules-core kernel-modules-extra \
     && rm -rf /usr/lib/modules \
@@ -66,7 +88,12 @@ RUN dnf -y install \
         wlroots libliftoff libseat xcb-util-errors luajit distrobox \
     && dnf clean all
 COPY --from=xone /out/ /usr/lib/modules/xone-staging/
-COPY --from=dongle-firmware /tmp/FW_ACC_00U.bin /usr/lib/firmware/xow_dongle.bin
+COPY --from=input-method /out/ /
+COPY --from=dongle-firmware /usr/lib/firmware/xone_dongle_*.bin /usr/lib/firmware/
+# The fork's udev rule (the signed-in user pairs and powers controllers off) and its pairing shortcut.
+COPY vendor/xone/install/udev.rules /usr/lib/udev/rules.d/70-xone.rules
+COPY --chmod=0755 vendor/xone/pairing/xone-pair.sh /usr/bin/xone-pair
+COPY vendor/xone/pairing/xone-pair.desktop /usr/share/applications/xone-pair.desktop
 COPY system_files/ /
 # scx_loader is wanted from /usr so an /etc kept from another system cannot drop it; /etc/scx_loader.toml picks scx_lavd.
 # A machine without its own /etc/hostname is called opensu, not Fedora's default.

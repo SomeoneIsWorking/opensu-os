@@ -5,3 +5,6 @@
 	path = vendor/libfprint
 	url = https://github.com/SomeoneIsWorking/libfprint.git
 	branch = opensu
+[submodule "vendor/opensu"]
+	path = vendor/opensu
+	url = https://github.com/SomeoneIsWorking/opensu.git

@@ -92,3 +92,17 @@ split in openSU (for the openSU session to do; nothing here copies it):
 3. Shown on the Ally at scale 1.5: the panel inside the screen on the desktop, the lock screen and
    the greeter, typed by touch and by the pad, through an output's loss (screen off and on).
 4. plasma-keyboard and `kcm-plasma-keyboard` removed from the image.
+
+## Progress
+
+- Step 1 is in openSU (`opensu-input-method`, `OPENSU_PRODUCT=input-method` builds it alone).
+- Step 2 is in the image: the input-method stage builds it from `vendor/opensu`. `/etc/xdg/kwinrc`
+  names its desktop file. A drop-in gives the greeter's KWin `--inputmethod opensu-input-method`,
+  since `plasma-login-kwin_wayland.service` names plasma-keyboard on its command line and never
+  reads `InputMethod`. The Plasma update script rewrites a kept `kwinrc` that names
+  plasma-keyboard; it runs once at the first sign-in, so that sign-in still has Plasma's keyboard.
+- Issue 11's case in the image test (2026-12-15, `kwin_wayland --virtual` with two outputs and a
+  `kdialog` field, the method started from `/etc/xdg/kwinrc` alone): the keyboard is 1920x216 on a
+  1920x1080 output at scale 1. After `kscreen-doctor` swaps to the other output at scale 1.5, it
+  refits to 1280x144 on 1280x720 and is drawn inside the screen. openSU 7849c4ed left the panel
+  blank after the swap. openSU fixed that in 19ec683b, the commit the image pins.

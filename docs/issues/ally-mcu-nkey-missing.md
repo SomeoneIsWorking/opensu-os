@@ -53,4 +53,11 @@ needs a module the kernel does not ship, and an s2idle cycle at boot
 would be a workaround for the gate, not a fix.
 
 Decided 2026-12-15 (Fedora), the player: both. The RC71L patch goes to OGC's kernel and to mainline,
-and the image carries it in a kernel of our own until it lands there.
+and the image carries it in a kernel of its own until it lands there. The fix is in the image's own kernel build (`docs/plans/kernel.md`): the
+player's fork `SomeoneIsWorking/linux` carries it on `v7.3.8-ogc4` (`a4d1014`, branch `opensu-7.3.8-ogc4`) and on
+OGC's `features/asus` for a pull request to OGC (`d20d650`, branch `asus-ally-rc71l-mcu-power`), opened once the
+Ally shows it. The mainline patch for platform-driver-x86 is prepared, not sent (`env-assets/kernel-upstream/`,
+`checkpatch` clean but for the `Fixes:` id it cannot look up without history; maintainers from `get_maintainer.pl`).
+The built kernel (`7.3.8-ogc4.1.opensu1.fc45`) has `RC71L` in `asus_wmi_add`'s gate and no bare `RC71` left in
+`asus-wmi.ko`. To show on the Ally: the controller's power cut as it was found (an s2idle's prepare sends `0xB7`), a cold boot of
+the patched image, and the N-KEY device with `hid_asus_ally` bound at boot.

@@ -1,0 +1,48 @@
+# OGC's kernel (Bazzite's) rebuilt with the player's fork's fixes: OGC's own Fedora spec and shipped config,
+# kernel.org's tarball, OGC's release patch, then the fork's commits. Every download is pinned by hash; the
+# tarball and OGC's patch were checked against Greg Kroah-Hartman's and OGC's signing keys when pinned.
+ARG FEDORA=quay.io/fedora/fedora:45@sha256:882ac35d4e05dc5d04c3430b040ec8b6bdd55c1db59bc6ce6a473e3abb939ad3
+
+FROM ${FEDORA} AS build
+ARG LINUX_TARBALL=https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.xz
+ARG LINUX_SHA256=92e118f37ec9971bb20f91144cc5907fac4af7899f60109681ce2462e0e22eec
+ARG OGC_PATCH=https://github.com/OpenGamingCollective/linux/releases/download/v7.3.8-ogc4/monolithic.patch
+ARG OGC_PATCH_SHA256=7b95158498080b63b3b45add191b65bdeb492bfe41338da23182362a80b11c97
+# OpenGamingCollective/kernel-packages at v7.3.8-ogc4.
+ARG OGC_PACKAGING=https://raw.githubusercontent.com/OpenGamingCollective/kernel-packages/53cfe7da9f441d9c19111296b7e801ed81687827/fedora
+ARG OGC_SPEC_SHA256=6bfad302c07f2843b36c8c345e0e48c95d88801021baea232ae436e3dd762037
+ARG OGC_LOGROTATE_SHA256=afb52ae8c2f82c8c7a1f6d7eed6cff3473ab0eef4a599dbd4b9585692851eb5e
+# SomeoneIsWorking/linux, branch opensu-7.3.8-ogc4: v7.3.8-ogc4 plus the Ally's MCU power-on at boot (RC71L).
+ARG FORK_PATCH=https://github.com/SomeoneIsWorking/linux/commit/a4d10149917f3fd521a96c4b8f7b66e7cd4359f7.diff
+ARG FORK_PATCH_SHA256=0c4eb88bad71213ebbad6c98b849433dd7a6fa815bc9e1f3304624f9665cc95e
+# OGC's version and build number, then ours; the kernel is 7.3.8-ogc4.1.opensu1.fc45.x86_64.
+ARG RELEASE_BUILD=1.opensu1
+
+RUN mkdir -p /build/SOURCES /build/SPECS \
+    && curl -fsSL -o /build/SOURCES/linux-7.3.8.tar.xz "${LINUX_TARBALL}" \
+    && curl -fsSL -o /build/ogc.patch "${OGC_PATCH}" \
+    && curl -fsSL -o /build/fork.patch "${FORK_PATCH}" \
+    && curl -fsSL -o /build/SPECS/kernel.spec "${OGC_PACKAGING}/kernel.spec" \
+    && curl -fsSL -o /build/SOURCES/kvm_stat.logrotate "${OGC_PACKAGING}/kvm_stat.logrotate" \
+    && printf '%s  %s\n' \
+        "${LINUX_SHA256}" /build/SOURCES/linux-7.3.8.tar.xz \
+        "${OGC_PATCH_SHA256}" /build/ogc.patch \
+        "${FORK_PATCH_SHA256}" /build/fork.patch \
+        "${OGC_SPEC_SHA256}" /build/SPECS/kernel.spec \
+        "${OGC_LOGROTATE_SHA256}" /build/SOURCES/kvm_stat.logrotate \
+        | sha256sum -c \
+    && cat /build/ogc.patch /build/fork.patch > /build/SOURCES/monolithic.patch \
+    && sed -i \
+        -e 's/@@BASEKVER@@/7.3/' -e 's/@@STABLEKVER@@/8/' -e 's/@@RCVER@@/none/' \
+        -e 's/@@OGCVER@@/4/' -e "s/@@BUILDNUM@@/${RELEASE_BUILD}/" \
+        /build/SPECS/kernel.spec \
+    && dnf -y install rpm-build dnf5-plugins \
+    && dnf -y builddep /build/SPECS/kernel.spec \
+    && dnf clean all
+COPY config /build/SOURCES/config
+# Parallel compile jobs; empty means every core.
+ARG JOBS=
+RUN RPM_BUILD_NCPUS=${JOBS:-$(nproc)} rpmbuild -bb --define "_topdir /build" /build/SPECS/kernel.spec
+
+FROM scratch
+COPY --from=build /build/RPMS/x86_64/ /kernel-rpms/

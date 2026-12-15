@@ -2,3 +2,4 @@ build/
 scratch/
 .venv/
 __pycache__/
+env-assets/

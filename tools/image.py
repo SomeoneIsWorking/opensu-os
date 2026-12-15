@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import shlex
 import subprocess
@@ -13,8 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 IMAGE = "localhost/opensu-os:latest"
 ARCHIVE_NAME = "opensu-os.ociarchive"
-# Universal Blue's cosign key; it signs the akmods image the kernel comes from.
-KERNEL_KEY = ROOT / "keys" / "ublue-os.pub"
+KERNEL_DIR = ROOT / "kernel"
 
 
 def run(command: list[str]) -> None:
@@ -22,52 +20,35 @@ def run(command: list[str]) -> None:
     subprocess.run(command, check=True)
 
 
-def kernel_ref() -> str:
+def kernel_image() -> str:
+    """The kernel image the Containerfile's `ARG KERNEL=` names."""
     match = re.search(r"^ARG KERNEL=(\S+)$", (ROOT / "Containerfile").read_text(), re.MULTILINE)
     if match is None:
         sys.exit("Containerfile has no `ARG KERNEL=` pin")
     return match.group(1)
 
 
-def fetch_kernel() -> None:
-    """Copy the pinned kernel image into podman's storage, refusing it unless its signature checks."""
-    ref = kernel_ref()
-    tagged, digest = ref.split("@", 1)
-    repository = tagged.split(":", 1)[0]
-    policy_dir = ROOT / "build" / "kernel-policy"
-    (policy_dir / "registries.d").mkdir(parents=True, exist_ok=True)
-    policy = {
-        "default": [{"type": "reject"}],
-        "transports": {
-            "docker": {
-                repository: [
-                    {
-                        "type": "sigstoreSigned",
-                        "keyPath": str(KERNEL_KEY),
-                        "signedIdentity": {"type": "matchRepository"},
-                    }
-                ]
-            }
-        },
-    }
-    (policy_dir / "policy.json").write_text(json.dumps(policy))
-    (policy_dir / "registries.d" / "kernel.yaml").write_text(
-        f"docker:\n  {repository}:\n    use-sigstore-attachments: true\n"
-    )
-    run([
-        "skopeo", "copy",
-        "--policy", str(policy_dir / "policy.json"),
-        "--registries.d", str(policy_dir / "registries.d"),
-        f"docker://{repository}@{digest}", f"containers-storage:{tagged}",
-    ])
+def jobs_arg(args: argparse.Namespace) -> list[str]:
+    return ["--build-arg", f"JOBS={args.jobs}"] if args.jobs else []
 
 
-def build(_: argparse.Namespace) -> None:
-    for marker in (ROOT / "vendor" / "xone" / "Kbuild", ROOT / "vendor" / "libfprint" / "meson.build"):
+def kernel(args: argparse.Namespace) -> None:
+    # The spec's %install hashes vmlinuz through the kernel's AF_ALG sockets, which SELinux denies a container.
+    run(["podman", "build", "--pull=missing", "--security-opt", "label=disable", *jobs_arg(args), "-t", kernel_image(),
+         "-f", str(KERNEL_DIR / "Containerfile"), str(KERNEL_DIR)])
+
+
+def build(args: argparse.Namespace) -> None:
+    markers = (ROOT / "vendor" / "xone" / "Kbuild", ROOT / "vendor" / "libfprint" / "meson.build",
+               ROOT / "vendor" / "opensu" / "CMakeLists.txt")
+    for marker in markers:
         if not marker.is_file():
             sys.exit(f"{marker.parent.relative_to(ROOT)} is empty: run `git submodule update --init`")
-    fetch_kernel()
-    run(["podman", "build", "--pull=missing", "-t", IMAGE, "-f", str(ROOT / "Containerfile"), str(ROOT)])
+    image = kernel_image()
+    if subprocess.run(["podman", "image", "exists", image]).returncode != 0:
+        sys.exit(f"the kernel image {image} is not built: run `python -m tools.image kernel` (it takes hours)")
+    run(["podman", "build", "--pull=missing", *jobs_arg(args), "-t", IMAGE, "-f", str(ROOT / "Containerfile"),
+         str(ROOT)])
 
 
 def send(args: argparse.Namespace) -> None:
@@ -89,10 +70,19 @@ def send(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser(
+    kerneler = commands.add_parser(
+        "kernel",
+        help="build the kernel RPMs (kernel/Containerfile) into podman's storage as the image the Containerfile's "
+        "ARG KERNEL names; hours on a first build, nothing when its inputs are unchanged",
+    )
+    kerneler.add_argument("--jobs", type=int, help="parallel compile jobs (default: every core)")
+    kerneler.set_defaults(func=kernel)
+    builder = commands.add_parser(
         "build",
-        help=f"check the kernel image's signature, then build the image into podman's storage as {IMAGE}",
-    ).set_defaults(func=build)
+        help=f"build the image into podman's storage as {IMAGE} (the kernel image must be built first)",
+    )
+    builder.add_argument("--jobs", type=int, help="parallel compile jobs (default: every core)")
+    builder.set_defaults(func=build)
     sender = commands.add_parser(
         "send",
         help=f"copy the built image to HOST as ~/{ARCHIVE_NAME} and print the switch command",
