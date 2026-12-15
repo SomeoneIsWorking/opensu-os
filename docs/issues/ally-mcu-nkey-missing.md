@@ -1,9 +1,9 @@
 ---
 id: 8
 title: The Ally's N-KEY device is missing on the image, so hid_asus_ally never binds
-status: open
+status: resolved
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 # The Ally's N-KEY device is missing on the image, so hid_asus_ally never binds
@@ -61,3 +61,11 @@ Ally shows it. The mainline patch for platform-driver-x86 is prepared, not sent 
 The built kernel (`7.3.8-ogc4.1.opensu1.fc45`) has `RC71L` in `asus_wmi_add`'s gate and no bare `RC71` left in
 `asus-wmi.ko`. To show on the Ally: the controller's power cut as it was found (an s2idle's prepare sends `0xB7`), a cold boot of
 the patched image, and the N-KEY device with `hid_asus_ally` bound at boot.
+
+Shown on the Ally 2026-12-16:
+- A `pm_test=devices` freeze ran the prepare step: `usb 1-3` (`0b05:1abe`) disconnected and
+  `asus_rog_ally` removed its RGB interface, so the MCU was off.
+- The Ally was powered off, then booted the image of digest `7bed09ae` (kernel
+  `7.3.8-ogc4.1.opensu1.fc45`).
+- At boot the N-KEY device `0b05:1abe` is present, `asus_rog_ally` is bound, and
+  `ally:rgb:joystick_rings` exists.

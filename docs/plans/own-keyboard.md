@@ -106,3 +106,8 @@ split in openSU (for the openSU session to do; nothing here copies it):
   1920x1080 output at scale 1. After `kscreen-doctor` swaps to the other output at scale 1.5, it
   refits to 1280x144 on 1280x720 and is drawn inside the screen. openSU 7849c4ed left the panel
   blank after the swap. openSU fixed that in 19ec683b, the commit the image pins.
+- On the Ally's first boot of the image (2026-12-16), the update script rewrote the kept `kwinrc` at
+  00:26:52, two seconds after KWin started, so that session runs `plasma-keyboard`. KWin's
+  `reconfigure` does not swap the method. openSU's keyboard comes at the next sign-in, which is
+  still to be shown, along with the greeter (an autologin machine shows the greeter only after a
+  sign-out).
