@@ -1,0 +1,36 @@
+#!/bin/sh
+# Carries a kept install's sign-in over to the image: no first-run wizard when a user exists, SDDM's autologin to plasmalogin.
+set -eu
+
+uid_min=$(awk '$1 == "UID_MIN" { print $2 }' /etc/login.defs)
+uid_max=$(awk '$1 == "UID_MAX" { print $2 }' /etc/login.defs)
+if [ ! -e /etc/plasma-setup-done ] \
+    && awk -F: -v min="${uid_min:-1000}" -v max="${uid_max:-60000}" \
+        '$3 >= min && $3 <= max && $7 !~ /(nologin|false)$/ { found = 1 } END { exit !found }' /etc/passwd; then
+    touch /etc/plasma-setup-done
+fi
+
+# Prints "user session" from [Autologin] across the given files that exist, later files winning.
+autologin() {
+    for file in "$@"; do
+        [ -f "$file" ] && cat "$file" && echo
+    done | awk '/^\[/ { section = $0; next }
+         section == "[Autologin]" && /^User=/ { user = substr($0, 6) }
+         section == "[Autologin]" && /^Session=/ { session = substr($0, 9) }
+         END { print user " " session }'
+}
+
+set -- /etc/plasmalogin.conf /etc/plasmalogin.conf.d/*.conf
+[ -n "$(autologin "$@" | cut -d' ' -f1)" ] && exit 0
+
+set -- /etc/sddm.conf /etc/sddm.conf.d/*.conf
+read -r user session <<END
+$(autologin "$@")
+END
+[ -n "${user:-}" ] && getent passwd "$user" >/dev/null || exit 0
+session=${session%.desktop}
+if [ ! -e "/usr/share/wayland-sessions/${session}.desktop" ] && [ ! -e "/usr/share/xsessions/${session}.desktop" ]; then
+    session=plasma
+fi
+mkdir -p /etc/plasmalogin.conf.d
+printf '[Autologin]\nUser=%s\nSession=%s\n' "$user" "$session" > /etc/plasmalogin.conf.d/opensu-os-autologin.conf

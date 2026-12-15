@@ -21,3 +21,18 @@ On the Ally by hand (2026-12-15): `/etc/plasmalogin.conf.d/zz-autologin.conf` wi
 image still needs the fix at its owner: carry a kept SDDM autologin user over to plasmalogin (a
 Game Mode session the image lacks becomes `plasma`), and keep plasma-setup from running on a
 machine that already has a user.
+
+Fix in the image (2026-12-15): `opensu-os-login-carryover.service`
+(`/usr/libexec/opensu-os/login-carryover`), ordered before `plasma-setup.service` and the display
+manager:
+
+- a regular user (UID_MIN to UID_MAX with a login shell) means the machine is set up: it writes
+  `/etc/plasma-setup-done`, the flag `plasma-setup.service` is conditioned on, so the wizard never
+  starts (it otherwise runs again on every boot);
+- when plasmalogin's own config names no autologin user and the kept `/etc/sddm.conf(.d)` does,
+  it writes `/etc/plasmalogin.conf.d/opensu-os-autologin.conf` with that user and SDDM's session,
+  or `plasma` when the image has no such session (Bazzite's Game Mode session).
+
+Shown in the image's container with the Ally's two `sddm.conf.d` files: no user leaves the wizard
+alone; user `bazzite` gives the flag and `User=bazzite`, `Session=plasma`; a second run and an
+existing plasmalogin autologin change nothing. Status moves to resolved with the Ally's boot.

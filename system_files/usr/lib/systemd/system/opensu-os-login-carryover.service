@@ -1,0 +1,11 @@
+[Unit]
+Description=Carry a kept install's user and SDDM autologin over to plasmalogin
+After=systemd-user-sessions.service
+Before=plasma-setup.service display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/opensu-os/login-carryover
+
+[Install]
+WantedBy=multi-user.target
