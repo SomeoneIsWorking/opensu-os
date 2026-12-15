@@ -7,4 +7,6 @@
 - `vendor/xone` is the player's xone fork, pinned by revision.
 - `docs/project-goals.md`, `docs/project-state.md` and `docs/codemap.md` are the records.
 - The Ally (`ssh ally`) is the family's and stays on: agents never power it off, cold-boot it or
-  use `rtcwake` on it; a cold boot needs the user's hand. It reboots into a restaged image only when the coordinator says so.
+  use `rtcwake` on it; a cold boot needs the user's hand. A normal reboot into a staged image needs
+  no go while the Ally is idle: openSU's `GET http://127.0.0.1:7311/state` shows no `inGame`,
+  `launching`, `remotePlay` or remote guests.
