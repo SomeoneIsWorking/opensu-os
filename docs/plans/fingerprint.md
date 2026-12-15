@@ -7,7 +7,7 @@ created: 2026-12-15
 
 # The Ally's fingerprint sensor
 
-Asked 2026-12-15 (Fedora): get the ROG Ally's fingerprint sensor working on the image.
+Asked 2026-12-15 (Fedora): get the ROG Ally's fingerprint sensor working on the image. The finger also answers polkit (pkexec and KDE's authentication dialogs), not only sign-in and the lock screen.
 
 ## Design
 
