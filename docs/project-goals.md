@@ -33,6 +33,14 @@ we need display-name.txt, you can make it a const".
   previous one kept); the image updates with bootc only for system parts.
 - G005: an installer ISO for fresh machines.
 
+## Constraints
+
+- Few pieces, each owned and proven (the user, 2026-12-16, Fedora): opensu-os must not turn into a
+  bundle of many glued-together parts that imitates an experience where nothing works well, which is
+  what the user left Bazzite over. Upstream components come first; every fork exists to send its
+  change upstream and is pinned only until upstream has it; a workaround layer is a defect to remove,
+  not a feature. Audit of the image against this: issue 23 (`image-glue-audit.md`).
+
 ## Not goals
 
 - Shipping Steam, Lutris or other launchers in the image; the player may install them.

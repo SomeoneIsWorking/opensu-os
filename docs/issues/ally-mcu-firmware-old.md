@@ -128,3 +128,7 @@ ASUS's 318 images if any official package has them, else against the dumps' 0x20
 idle, the dumps kept in `env-assets/` as the rollback; recovery from the bootloader on a failure, never a
 power-off; afterwards the 319 warning gone, both chips at 321, and a reboot bringing back the pad, N-KEY,
 lights and power button, then whether OpenGamingCollective/linux#149 is still needed.
+
+Decided 2026-12-16 (Fedora, through the coordinator), the user: once the two-chip flash is proven on the
+Ally, the change goes to fwupd as a pull request, drafted here and shown to the user before it is opened.
+Until upstream fwupd has it, the fork's fwupd is not shipped in the image.
