@@ -89,3 +89,31 @@ engineering ASUS's V321 tool if nothing documents it, and flash through fwupd on
 proven without writing: the device's current flash, read through the plugin, holds ASUS's 318 images byte
 for byte at the deduced offsets, and the combined 321 image parses and differs from that dump only in
 the expected regions, the recovery bootloader untouched.
+
+The layout, 2026-12-16, nothing written and the Ally untouched:
+
+- Documented: fwupd issue 10746 and pull request 10750 (merged 2026-12-09) wrote and validated the
+  write path on an Ally X (`RC73XA`, one MCU, a full-chip vendor image with trailer); the author states
+  the two-MCU Ally (`0B05:1ABE`, bootloader `048D:89DB`) is untouched and unverified.
+- ASUS's V321 tool, read as data (the .NET `ROGMCUFWUpdateTool.exe` with ilspycmd, `OEM_Library.dll` in
+  Ghidra, project and output in gitignored `env-assets/`): two passes, each `OEM_MainUpdateTask(file)`.
+  Pass 1 takes the `S` image (`FindFileforForceUpdate("Second")`, product name + `S`), enters the
+  bootloader with the `0x9332E0` loop (`FUN_180001c30`) and opens `048D:89DB`. Pass 2 takes the `M`
+  image (`MAINBIN`), switches with `0x5A 0xD2` (`OEM_MainSwitchToRom`, `FUN_180001a50`) and opens
+  `048D:89DC` (`OEM_GetITEDevice(361)` sets that PID, `FUN_180004d90`). Each chip has its own flash.
+- Per chip (`FUN_180005040` reads the file's first 0x1B000 bytes; `FUN_180002180`, thread
+  `FUN_180002ac0`): flash offset = file offset. It compares the chip's blocks 0..7 (0x0..0x1FFF) with
+  the image; if equal it erases 100 blocks from 0x2000 and writes blocks 8..107 (0x2000..0x1AFFF),
+  else it erases and writes from 0, boot area included; then reads 0..0x1AFFF back. The rest of the
+  file, from 0x1B000 (a descriptor `FGA80100.RC71LM.321` / `ITE8237` to 0x1C0FF, then 0xFF), is never
+  written. The images share one boot area.
+- So fwupd's merged plugin reaches only the second chip: its detach is pass 1's `0x9332E0` loop to
+  `89DB`, and it has no `0xD2` switch or `89DC` path for `0B05:1ABE`, so the main chip (the M image)
+  cannot be written by it. Its write matches ASUS's for the second chip with a trailer declaring
+  0x2000..0x1AFFF, and only if that chip's boot area already equals the image's (ASUS rewrites it when
+  not; fwupd never would).
+
+Stopped before step 3 (no detach, no dump): flashing the second chip alone leaves the main chip on 318,
+which ASUS's tool never does. Writing both through fwupd needs the main-chip path added to the
+`asus-hid` plugin (the `0xD2` switch, the `89DC` bootloader, the M image at its own offsets) and proven
+on this Ally, which is new code on the path that can brick the pad; the user's decision.
