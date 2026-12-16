@@ -124,3 +124,5 @@ split in openSU (for the openSU session to do; nothing here copies it):
   last frame was shown. In the image's nested KWin the method committed 196 frames in 10 s hidden
   and 514 shown and idle before, and 0 in each after; showing the panel draws one frame. openSU
   9f3cff48 (issue 318) lets SIGTERM end it, so KWin's unit stops at once.
+- On the Ally (2026-12-16 10:08, image `3e9cdc64`), KWin runs `/usr/bin/opensu-input-method`, and at the
+  first activation after sign-in the panel is in a screenshot finished 0.6 s after the call.

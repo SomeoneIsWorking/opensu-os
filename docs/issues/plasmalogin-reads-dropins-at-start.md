@@ -15,3 +15,6 @@ selector created after that went unseen, so a fresh install needed a reboot befo
 The image ships `/etc/plasmalogin.conf.d/zz-opensu-session.conf` empty, so the file exists whenever
 plasmalogin starts. openSU's selector writes the session into it and empties it to restore Plasma,
 never deleting it.
+
+Shown on the Ally (2026-12-16 10:09, image `3e9cdc64`): with the drop-in present at boot, openSU's
+switch to its session and back took effect without a reboot.

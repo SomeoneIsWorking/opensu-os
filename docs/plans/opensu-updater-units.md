@@ -37,5 +37,10 @@ then asks the player to restart. It does this as the seat's user, without a pass
 ## Progress
 
 - The script, the units and the rule are in the image. The script's states and error path were
-  tested in the image with a stub `bootc`. Still to show on the Ally: polkit lets the seat user
-  start both units without a password, and a check and a staging against the real origin.
+  tested in the image with a stub `bootc`.
+- On the Ally (2026-12-16 10:08, image `3e9cdc64`), as the seat user under the user manager, where
+  openSU runs: `systemctl start --no-ask-password` started both units without a password, each
+  exited 0, and `update.json` read `idle` with the booted digest; with nothing newer in the
+  archive, `cachedUpdate` and `staged` stayed null. The same call from an ssh session, and a restart
+  of another unit, were refused. The check peaked at 7.9 GB of memory reading the 4 GB OCI archive.
+- Still to show: a check that finds a newer archive (`cachedUpdate` set) and a staging of it.
