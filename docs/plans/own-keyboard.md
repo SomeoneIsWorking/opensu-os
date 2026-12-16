@@ -95,9 +95,9 @@ split in openSU (for the openSU session to do; nothing here copies it):
 
 ## Progress
 
-- Step 1 is in openSU (`opensu-input-method`, `OPENSU_PRODUCT=input-method` builds it alone).
+- Step 1 is in openSU (`opensu-input-method`; `OPENSU_PRODUCT=os` builds it with the pad service).
 - Step 2 is in the image: the input-method stage builds it from `vendor/opensu`. `/etc/xdg/kwinrc`
-  names its desktop file. A drop-in gives the greeter's KWin `--inputmethod opensu-input-method`,
+  names its desktop file. A drop-in gives the greeter's KWin `--inputmethod /usr/bin/opensu-input-method`,
   since `plasma-login-kwin_wayland.service` names plasma-keyboard on its command line and never
   reads `InputMethod`. The Plasma update script rewrites a kept `kwinrc` that names
   plasma-keyboard; it runs once at the first sign-in, so that sign-in still has Plasma's keyboard.
@@ -114,3 +114,9 @@ split in openSU (for the openSU session to do; nothing here copies it):
 - At the next sign-in (2026-12-16 00:51, image `7a06e8e1`) KWin started openSU's keyboard. A forced
   show draws it at the screen's foot over the desktop. The process is openSU's own install in
   `~/.local/bin`, which comes before `/usr/bin` on the path.
+- The image owns the keyboard's binary (decided 2026-12-16): the desktop file and the greeter's
+  drop-in name `/usr/bin/opensu-input-method`, so the copy that openSU's shell install puts in
+  `~/.local/bin` is never what KWin runs. openSU's shell product stops installing
+  `opensu-input-method` and `opensu-pads`, and the stale copies in the Ally's `~/.local/bin` go.
+- openSU issue 315 shown fixed on the Ally (2026-12-16 03:03, image `3caabb13`): the panel is a
+  rounded card at the screen's foot with the wallpaper around it, no black band.
