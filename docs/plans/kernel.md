@@ -54,8 +54,9 @@ Step 1 (2026-12-15):
   result is an image of RPMs in `/kernel-rpms`, the layout the akmods image had, which the image's
   `Containerfile` takes as `ARG KERNEL`.
 - `tools.image kernel` builds the `fetch` stage (downloads and build dependencies) with SELinux labels on,
-  then the compile from its cache with labels off (AF_ALG in `%install`) and `--network=none`: pasta cannot
-  read an unlabelled container's network namespace and outlived the first build by 17 hours (2026-12-16).
+  then the compile from its cache with labels off (AF_ALG in `%install`) and `--network=none`, so the hours of
+  compile start no pasta: this machine's pasta (passt `20261204`) outlives a container that moved traffic,
+  labelled or not, and one outlived the first build by 17 hours (2026-12-16).
 - xone: the fork's stage installs the kernel's `kernel-devel` from the same image and builds against it.
 - `scx_lavd`: `scx-scheds` and `scx-tools` from Terra, Bazzite's source (Fedora 45 does not ship
   them), installed with Terra's GPG key tracked as `keys/RPM-GPG-KEY-terra45` (identical to the
