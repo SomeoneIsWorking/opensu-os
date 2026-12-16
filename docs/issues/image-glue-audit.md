@@ -35,8 +35,8 @@ Workaround layers in `system_files/`:
 - `etc/plasmalogin.conf.d/zz-opensu-session.conf`: an empty file because plasmalogin lists its drop-ins
   only at start (issue 19); upstream path: plasmalogin rereading its drop-ins.
 - Carry-over from the kept Bazzite install: `fstab-drop-root`, `login-carryover`, the Plasma update
-  script `opensu-os-input-method.js` and the startplasma env script `opensu-os-look.sh` (drops a look
-  name the image lacks). They serve one
+  script `opensu-os-input-method.js` and the startplasma env script `opensu-os-home-from-another-system.sh`
+  (drops a look name the image lacks, replaces Bazzite's dead Return to Gaming Mode shortcut). They serve one
   migration and have no upstream path by nature; they need an end (dropped once no machine carries a
   Bazzite `/etc` or home).
 

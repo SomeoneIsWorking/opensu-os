@@ -153,3 +153,9 @@ split in openSU (for the openSU session to do; nothing here copies it):
   panel was still drawn and the pad typed two characters into the field (`8-lock-typed-after-dpms.png`).
   The output's loss and return were shown before with the `DP-2`/`eDP-1` swap.
 - Left: typing by touch, which needs a person at the Ally.
+- The panel draws in the desktop's dark colours (2026-12-16, openSU issue 329, image `df662836`):
+  the desktop file and the greeter's drop-in start `opensu-input-method --theme glass-dark`, the
+  interface theme the image's colour scheme comes from; KWin's log reads "drawn in the interface
+  theme iiSU Dark", and the lock screen's frame shows the dark card
+  (`16-lock-keyboard-dark.png` in `~/agents/opensu-os/look14/`), and so does the login greeter
+  (`17-login-keyboard-dark.png`).

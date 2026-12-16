@@ -71,7 +71,7 @@ start menu icon and perhaps a theme.
   `openSU` wallpaper is gone. `/etc/xdg/kdeglobals` names the look for every home that names none,
   `/etc/xdg/kscreenlockerrc` and the plasmalogin drop-in `60-opensu-os-look.conf` give the lock and
   login screens Saturn. A carried-over home: startplasma sources
-  `/etc/xdg/plasma-workspace/env/opensu-os-look.sh` before it applies the look, which removes a
+  `/etc/xdg/plasma-workspace/env/opensu-os-look.sh` (since renamed `opensu-os-home-from-another-system.sh`) before it applies the look, which removes a
   `LookAndFeelPackage` naming a package the image lacks (Bazzite's `com.valve.vapor.desktop`), so the
   image's default shows through and startplasma applies it with its colours in the same sign-in;
   `kwriteconfig6 --delete` is not usable there, since its `[$d]` mark hides the default as well.
