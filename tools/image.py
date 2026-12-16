@@ -11,7 +11,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 IMAGE = "localhost/opensu-os:latest"
-ARCHIVE_NAME = "opensu-os.ociarchive"
 KERNEL_DIR = ROOT / "kernel"
 
 
@@ -26,6 +25,11 @@ def kernel_image() -> str:
     if match is None:
         sys.exit("Containerfile has no `ARG KERNEL=` pin")
     return match.group(1)
+
+
+def archive_name(image: str) -> str:
+    """The OCI archive's file name for `image`: its repository's last part, so images never share one."""
+    return image.rsplit("/", 1)[-1].split(":", 1)[0] + ".ociarchive"
 
 
 def jobs_arg(args: argparse.Namespace) -> list[str]:
@@ -47,22 +51,23 @@ def build(args: argparse.Namespace) -> None:
     image = kernel_image()
     if subprocess.run(["podman", "image", "exists", image]).returncode != 0:
         sys.exit(f"the kernel image {image} is not built: run `python -m tools.image kernel` (it takes hours)")
-    run(["podman", "build", "--pull=missing", *jobs_arg(args), "-t", IMAGE, "-f", str(ROOT / "Containerfile"),
+    run(["podman", "build", "--pull=missing", *jobs_arg(args), "-t", args.image, "-f", str(ROOT / "Containerfile"),
          str(ROOT)])
 
 
 def send(args: argparse.Namespace) -> None:
-    archive = ROOT / "build" / ARCHIVE_NAME
+    name = archive_name(args.image)
+    archive = ROOT / "build" / name
     archive.parent.mkdir(exist_ok=True)
     archive.unlink(missing_ok=True)
-    run(["podman", "save", "--format", "oci-archive", "-o", str(archive), IMAGE])
+    run(["podman", "save", "--format", "oci-archive", "-o", str(archive), args.image])
     try:
-        run(["rsync", "--partial", "--progress", str(archive), f"{args.host}:{ARCHIVE_NAME}"])
+        run(["rsync", "--partial", "--progress", str(archive), f"{args.host}:{name}"])
     finally:
         archive.unlink()
     print(
         f"On {args.host}, switch to it (Bazzite stays as the rollback entry):\n"
-        f"  sudo bootc switch --transport oci-archive ~/{ARCHIVE_NAME}\n"
+        f"  sudo bootc switch --transport oci-archive ~/{name}\n"
         "  systemctl reboot"
     )
 
@@ -79,15 +84,17 @@ def main() -> None:
     kerneler.set_defaults(func=kernel)
     builder = commands.add_parser(
         "build",
-        help=f"build the image into podman's storage as {IMAGE} (the kernel image must be built first)",
+        help="build the image into podman's storage (the kernel image must be built first)",
     )
     builder.add_argument("--jobs", type=int, help="parallel compile jobs (default: every core)")
+    builder.add_argument("--image", default=IMAGE, help=f"the name to build it as (default {IMAGE})")
     builder.set_defaults(func=build)
     sender = commands.add_parser(
         "send",
-        help=f"copy the built image to HOST as ~/{ARCHIVE_NAME} and print the switch command",
+        help="copy the built image to HOST as ~/<its name>.ociarchive and print the switch command",
     )
     sender.add_argument("host", help="ssh host to copy to, such as ally")
+    sender.add_argument("--image", default=IMAGE, help=f"the image to send (default {IMAGE})")
     sender.set_defaults(func=send)
     args = parser.parse_args()
     args.func(args)
