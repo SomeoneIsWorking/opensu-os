@@ -72,6 +72,9 @@ def send(args: argparse.Namespace) -> None:
         run(["rsync", "-a", f"{layout}/oci-layout", f"{layout}/index.json", f"{args.host}:{LAYOUT_NAME}/"])
     finally:
         shutil.rmtree(layout)
+    if args.layout_only:
+        print(f"Written to {args.host}:~/{LAYOUT_NAME}; its updater (bootc upgrade, openSU's System tab) stages it.")
+        return
     if subprocess.run(["ssh", args.host, STAGE]).returncode != 0:
         sys.exit(f"cannot stage it without a password; on {args.host} run:\n"
                  f"  sudo bootc switch --transport oci ~/{LAYOUT_NAME}  (or sudo bootc upgrade when that "
@@ -104,6 +107,9 @@ def main() -> None:
     )
     sender.add_argument("host", help="ssh host to copy to, such as ally")
     sender.add_argument("--image", default=IMAGE, help=f"the image to send (default {IMAGE})")
+    sender.add_argument("--layout-only", action="store_true",
+                        help="write the layout and stop: the machine's own updater stages it (its origin must "
+                        "already be the layout)")
     sender.set_defaults(func=send)
     args = parser.parse_args()
     args.func(args)
