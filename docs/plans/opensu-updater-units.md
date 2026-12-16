@@ -47,6 +47,6 @@ then asks the player to restart. It does this as the seat's user, without a pass
   26 MB anonymous and about 4 GB of page cache. containers/image's oci-archive transport unpacks
   the whole archive into `/var/tmp` (3.9 GB there) before bootc reads it. `tools.image send` now
   keeps an OCI layout directory, `~/opensu-os.oci`, as the origin, which bootc reads in place. On the
-  Ally (2026-12-16 10:3x, the same image `3e9cdc64` under the new origin) the check peaked at
+  Ally (2026-12-16 10:18, the same image `3e9cdc64` under the new origin) the check peaked at
   75.5 MB in 0.39 s, with nothing written to `/var/tmp`.
 - Still to show: a check that finds a newer image (`cachedUpdate` set) and a staging of it.
