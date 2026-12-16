@@ -78,3 +78,14 @@ opensu-pads keeps its merge: on the RC71L there is no single device to read.
 ## To find
 
 - Maintainer review (Jiri Kosina, Benjamin Tissoires) of the v19 series.
+
+## Wanted (2026-12-16)
+
+The player confirmed they want this, despite the blocker: a held Guide on the Ally, and its controls
+as one device rather than glued in userspace. The work goes ahead in this order:
+1. Record the left button's raw reports on newer controller-chip firmware (issue 22), with a person
+   pressing it.
+2. If the firmware still sends no release, read the chip's long-press report as the held Guide at
+   the owner, the kernel driver (upstream series first) rather than opensu-pads.
+3. Carry the upstream HID series (Benato v19, or its successor) in the kernel fork. Offer a
+   Tested-by from the RC71L once the user agrees to post it.
