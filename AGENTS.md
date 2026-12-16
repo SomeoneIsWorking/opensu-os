@@ -11,3 +11,7 @@
   use `rtcwake` on it; a cold boot needs the user's hand. A normal reboot into a staged image needs
   no go while the Ally is idle: openSU's `GET http://127.0.0.1:7311/state` shows no `inGame`,
   `launching`, `remotePlay` or remote guests.
+- While agents test on the Ally, `agents-keep-awake.service`, an enabled user unit in
+  `~/.config/systemd/user` (a `systemd-inhibit --what=sleep` block, so the screen still dims),
+  keeps it from sleeping across reboots. Agents leave it in place and never start a transient
+  `systemd-run` copy.
