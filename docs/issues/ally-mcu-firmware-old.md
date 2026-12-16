@@ -148,3 +148,11 @@ run from `~/agents/opensu-os/fwupd-ally` with the system fwupd masked for the ru
   321; the kernel's 319 warning is gone on the N-KEY's next enumeration, and the pad came back.
 - Fork gap for the pull request: after M's reset the main chip returns as the XInput pad, not as an
   N-KEY, so `fwupdtool` waits for a replug that never matches and exits 3 after a finished write.
+- Gate 5, after a normal reboot (warm): no "319 or greater" warning and no "check failed get report" from
+  `asus_rog_ally`; the N-KEY device, `ASUS ROG Ally Config`, the Xbox pad and the openSU pad are up;
+  `fwupdtool` reads 321 on all three; `ally:rgb:joystick_rings` takes a colour write without error.
+  The N-KEY's `mcu_version` attribute still reads `0`. Not shown: the rings glowing and the N-KEY
+  buttons and power button pressed (each needs a person at the Ally), and whether
+  OpenGamingCollective/linux#149 is still needed: that is the boot-time `0xB8` power-on gate in
+  asus-wmi, which the firmware does not touch, and testing it needs an unpatched kernel booted cold
+  with the MCU's USB off, which needs the user's go.
