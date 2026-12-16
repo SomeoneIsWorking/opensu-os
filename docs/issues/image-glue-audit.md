@@ -40,6 +40,21 @@ Workaround layers in `system_files/`:
   migration and have no upstream path by nature; they need an end (dropped once no machine carries a
   Bazzite `/etc` or home).
 
+Userspace glue in openSU's pad service:
+
+- opensu-pads joins the Ally's three kernel devices (the MCU's `Microsoft X-Box 360 pad`, the
+  `ASUS ROG Ally Config` keys and the N-KEY keyboard) into one pad in userspace: the buttons beside
+  the screen and the back buttons arrive as keys (`KEY_F16`, `KEY_PROG1`, `KEY_F14`/`KEY_F15`) and
+  openSU's `gamepad::HandheldButtons` replays them as pad buttons. The player said on 2026-12-16
+  (through the coordinator) that this is the kind of patched-together layer the image should not
+  have. Upstream path: the hid-asus Ally driver work (in OGC's kernel, on its way upstream) that
+  presents the Ally's controls as one gamepad device, with the side and back buttons as pad
+  buttons (Guide, the quick-access button, L4/R4) that report their own press and release. With
+  that driver, opensu-pads would read one evdev pad like any other: no key-to-button replay, no
+  tap timing for buttons that send no release, no long-press key pairs, no MCU remap of the back
+  buttons to F14/F15, and no merging of devices. The work is plan 25
+  (`docs/plans/ally-one-pad-device.md`).
+
 Package sources besides Fedora: Terra for `scx-scheds`/`scx-tools` and RPM Fusion for FFmpeg, x264 and
 Mesa's freeworld VA-API driver; repositories, not forks.
 
