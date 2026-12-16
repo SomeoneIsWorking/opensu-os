@@ -120,3 +120,7 @@ split in openSU (for the openSU session to do; nothing here copies it):
   `opensu-input-method` and `opensu-pads`, and the stale copies in the Ally's `~/.local/bin` go.
 - openSU issue 315 shown fixed on the Ally (2026-12-16 03:03, image `3caabb13`): the panel is a
   rounded card at the screen's foot with the wallpaper around it, no black band.
+- openSU 1c664944 (issue 319, 2026-12-16) draws the panel only when what it shows changed and its
+  last frame was shown. In the image's nested KWin the method committed 196 frames in 10 s hidden
+  and 514 shown and idle before, and 0 in each after; showing the panel draws one frame. openSU
+  10f902dd (issue 318) lets SIGTERM end it, so KWin's unit stops at once.
