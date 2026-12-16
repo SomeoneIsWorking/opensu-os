@@ -89,3 +89,10 @@ as one device rather than glued in userspace. The work goes ahead in this order:
    the owner, the kernel driver (upstream series first) rather than opensu-pads.
 3. Carry the upstream HID series (Benato v19, or its successor) in the kernel fork. Offer a
    Tested-by from the RC71L once the user agrees to post it.
+
+The player decided (2026-12-16) to write a driver for the original Ally (RC71L) themselves, since no
+existing driver presents it as one device. It is a kernel driver, built to go upstream (on top of
+the hid-asus Ally series as it lands), kept in the kernel fork until it is accepted. It merges the
+pad and the extra buttons into one input device, and reports the left button's hold (from newer
+firmware's press/release, or the chip's long-press report). Once it is in, opensu-pads stops merging
+devices.
