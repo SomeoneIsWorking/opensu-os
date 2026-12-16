@@ -1,7 +1,7 @@
 ---
 id: 21
 title: The Ally's SD card reader detects no card and trips its overcurrent protection when powered
-status: open
+status: wontfix
 created: 2026-12-16
 updated: 2026-12-16
 ---
@@ -17,5 +17,7 @@ Raised 2026-12-16 on the ROG Ally (RC71L), when the player asked whether its SD 
   controller logged "mmc0: Card is consuming too much power!" again and again: its overcurrent
   protection tripped. The module was then reloaded with `debug_quirks=0`.
 
-Most likely the reader hardware has failed, a known RC71L fault. A shorted card would look the
-same; trying the card in another reader rules that out.
+The reader hardware has failed, a known RC71L fault: card detect is dead and the slot trips its
+overcurrent protection when powered. The player confirmed (2026-12-16) that it has been broken for
+a while and only wanted to know whether a driver could help. No software can fix it. A card is used
+on the Ally through a USB-C card reader.
