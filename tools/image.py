@@ -14,6 +14,12 @@ IMAGE = "localhost/opensu-os:latest"
 # One archive path on every machine, whichever image was sent last: the bootc origin `send` switches to.
 ARCHIVE_NAME = "opensu-os.ociarchive"
 KERNEL_DIR = ROOT / "kernel"
+# Run on the machine: bootc switch to the origin it already has stages nothing, so that case upgrades.
+STAGE = (
+    f'a="$HOME/{ARCHIVE_NAME}"; '
+    r'if sudo -n bootc status --format=json | grep -Fq "\"image\":\"$a\""; '
+    'then sudo -n bootc upgrade; else sudo -n bootc switch --transport oci-archive "$a"; fi'
+)
 
 
 def run(command: list[str]) -> None:
@@ -61,11 +67,7 @@ def send(args: argparse.Namespace) -> None:
         run(["rsync", "--partial", "--progress", str(archive), f"{args.host}:{ARCHIVE_NAME}"])
     finally:
         archive.unlink()
-    # bootc switch to the origin it already has stages nothing, so that case upgrades.
-    stage = (f'a="$HOME/{ARCHIVE_NAME}"; '
-             'if sudo -n bootc status --format=json | grep -Eq "\"image\": ?\"$a\""; '
-             'then sudo -n bootc upgrade; else sudo -n bootc switch --transport oci-archive "$a"; fi')
-    if subprocess.run(["ssh", args.host, stage]).returncode != 0:
+    if subprocess.run(["ssh", args.host, STAGE]).returncode != 0:
         sys.exit(f"cannot stage it without a password; on {args.host} run:\n"
                  f"  sudo bootc switch --transport oci-archive ~/{ARCHIVE_NAME}  (or sudo bootc upgrade when that "
                  "is already its origin)")
