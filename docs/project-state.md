@@ -16,6 +16,7 @@ Current focus: G006 for G001. The image with its own kernel (7.3.8-ogc4.1.opensu
 | Pairing and disconnect from openSU (G002) | missing | |
 | Desktop-mode system app (G003) | missing | |
 | openSU updater apart from the image (G004) | missing | |
+| The image updated from openSU's System tab | verified | 2026-12-16 on the Ally: `tools.image send --layout-only` wrote `edb7fbae` into the OCI layout origin `~/opensu-os.oci`; openSU's Update checked (0.39 s, `cachedUpdate` set) and staged it through the seat-user units (plan 20); after a reboot the Ally booted `edb7fbae` |
 | Installer ISO (G005) | missing | |
 | Module signing with our own key for Secure Boot | missing | |
 

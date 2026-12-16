@@ -1,7 +1,7 @@
 ---
 id: 20
 title: openSU's updater checks and stages the image through two root units the seat user may start
-status: in-progress
+status: done
 created: 2026-12-16
 ---
 
@@ -49,4 +49,10 @@ then asks the player to restart. It does this as the seat's user, without a pass
   keeps an OCI layout directory, `~/opensu-os.oci`, as the origin, which bootc reads in place. On the
   Ally (2026-12-16 10:18, the same image `3e9cdc64` under the new origin) the check peaked at
   75.5 MB in 0.39 s, with nothing written to `/var/tmp`.
-- Still to show: a check that finds a newer image (`cachedUpdate` set) and a staging of it.
+- A real update through openSU's System tab (2026-12-16): `tools.image send --layout-only` wrote
+  image `edb7fbae` (openSU f6d7f83a) into `~/opensu-os.oci` while the Ally booted `3e9cdc64`. Update
+  started the check at 10:45:42, which ended 0.39 s later with `cachedUpdate` `edb7fbae`, then the
+  staging at 10:46:02, which ended at 10:46:50 (1.5 GB peak, while importing the changed layers)
+  with `staged` `edb7fbae`. After a reboot at 10:48 the Ally booted `edb7fbae` from the same origin,
+  with no failed units, the pad service serving 3 calibrated pads, and the keyboard drawn on
+  activation.
