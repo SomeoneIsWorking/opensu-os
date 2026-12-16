@@ -62,3 +62,8 @@ Advanced Mode, ASUS EZ Flash, the file, on the charger.
 
 After the MCU update: the warning gone, fwupd reading 321, a cold boot of the image with the pad,
 N-KEY device and stick lights, which on 321 no longer depends on the `RC71L` line.
+
+Asked 2026-12-16 (Fedora, through the coordinator): set up the fwupd that can write the MCU (fwupd main's
+`asus-hid`, built at a pinned commit, run as `fwupdtool` on the Ally without replacing the system fwupd), take
+the V321 image from ASUS's package as data, and flash only past a gate: fwupdtool sees both MCUs at 318,
+the image parses and its region and version 321 check out, the Ally on AC and idle.
