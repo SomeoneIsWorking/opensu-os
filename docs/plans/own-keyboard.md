@@ -104,8 +104,8 @@ split in openSU (for the openSU session to do; nothing here copies it):
 - Issue 11's case in the image test (2026-12-15, `kwin_wayland --virtual` with two outputs and a
   `kdialog` field, the method started from `/etc/xdg/kwinrc` alone): the keyboard is 1920x216 on a
   1920x1080 output at scale 1. After `kscreen-doctor` swaps to the other output at scale 1.5, it
-  refits to 1280x144 on 1280x720 and is drawn inside the screen. openSU 7849c4ed left the panel
-  blank after the swap. openSU fixed that in 19ec683b, the commit the image pins.
+  refits to 1280x144 on 1280x720 and is drawn inside the screen. openSU d95f6010 left the panel
+  blank after the swap. openSU fixed that in af5e6ded.
 - On the Ally's first boot of the image (2026-12-16), the update script rewrote the kept `kwinrc` at
   00:26:52, two seconds after KWin started, so that session runs `plasma-keyboard`. KWin's
   `reconfigure` does not swap the method. openSU's keyboard comes at the next sign-in, which is
@@ -120,7 +120,7 @@ split in openSU (for the openSU session to do; nothing here copies it):
   `opensu-input-method` and `opensu-pads`, and the stale copies in the Ally's `~/.local/bin` go.
 - openSU issue 315 shown fixed on the Ally (2026-12-16 03:03, image `3caabb13`): the panel is a
   rounded card at the screen's foot with the wallpaper around it, no black band.
-- openSU 1c664944 (issue 319, 2026-12-16) draws the panel only when what it shows changed and its
+- openSU 1eea4128 (issue 319, 2026-12-16) draws the panel only when what it shows changed and its
   last frame was shown. In the image's nested KWin the method committed 196 frames in 10 s hidden
   and 514 shown and idle before, and 0 in each after; showing the panel draws one frame. openSU
-  10f902dd (issue 318) lets SIGTERM end it, so KWin's unit stops at once.
+  9f3cff48 (issue 318) lets SIGTERM end it, so KWin's unit stops at once.
