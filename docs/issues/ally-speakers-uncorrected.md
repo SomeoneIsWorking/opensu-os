@@ -75,3 +75,7 @@ On the Ally, image `7a06e8e1` (2026-12-16 00:51 boot):
 
 Still to show on the Ally: the route following on real headphones in and out, with
 no gap or click by ear, and the player's current state (muted, 0) moved onto "ROG Ally".
+
+Since 2026-12-16 the enabled user unit `agents-route-watch.service` on the Ally appends each change
+of the card's output route and the filter's share to `~/agents/opensu-os/route-watch.log`, so the
+player's headphone test is captured whenever it happens. It goes once that result is recorded.
