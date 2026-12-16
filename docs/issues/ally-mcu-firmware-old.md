@@ -83,3 +83,9 @@ Gate failed 2026-12-16, nothing written:
 
 Open: the fwupd-format image comes from ASUS through LVFS (none published for the Ally), or the flash
 layout from a source that documents it; otherwise ASUS's tool on Windows (above).
+
+Decided 2026-12-16 (Fedora, through the coordinator), the user: learn the flash layout, reverse
+engineering ASUS's V321 tool if nothing documents it, and flash through fwupd only once the layout is
+proven without writing: the device's current flash, read through the plugin, holds ASUS's 318 images byte
+for byte at the deduced offsets, and the combined 321 image parses and differs from that dump only in
+the expected regions, the recovery bootloader untouched.
