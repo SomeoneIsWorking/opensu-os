@@ -69,3 +69,5 @@ Shown on the Ally 2026-12-16:
   `7.3.8-ogc4.1.opensu1.fc45`).
 - At boot the N-KEY device `0b05:1abe` is present, `asus_rog_ally` is bound, and
   `ally:rgb:joystick_rings` exists.
+
+Firmware: the MCU reports below 319 (`ally-mcu-firmware-old.md`, issue 22); the cold boot is retested after its update.
