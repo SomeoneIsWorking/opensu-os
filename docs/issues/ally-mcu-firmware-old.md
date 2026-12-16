@@ -132,3 +132,19 @@ lights and power button, then whether OpenGamingCollective/linux#149 is still ne
 Decided 2026-12-16 (Fedora, through the coordinator), the user: once the two-chip flash is proven on the
 Ally, the change goes to fwupd as a pull request, drafted here and shown to the user before it is opened.
 Until upstream fwupd has it, the fork's fwupd is not shipped in the image.
+
+Flashed 2026-12-16 on the Ally, through the fork `SomeoneIsWorking/fwupd` branch `ally-two-mcu` at
+`2d618cb63` (fwupd main `585094d5` plus the main-chip path; a standalone `fwupdtool` built with Clang,
+run from `~/agents/opensu-os/fwupd-ally` with the system fwupd masked for the run):
+- Gate 1: the fork parses all four ASUS images (318 and 321, M and S) as one payload 0..0x1AFFF; its
+  write checks the chip's 0x2010 descriptor names the image's part, refuses a boot area that differs,
+  erases from 0x2000, checks each block's `d0` sum before the commit and reads 0..0x1AFFF back.
+- Gate 2: S went to `048D:89DB` through the runtime detach, M to `048D:89DC` through `0x5A 0xD2` (on its
+  own USB port; the N-KEY stays up). Both dumps match ASUS's sha-verified V318 `RC71LS`/`RC71LM` images
+  byte for byte over 0..0x1AFFF, boot area included; the chips' 0x1B000 descriptors still read `…308`,
+  never written by ASUS's tool. The S flash is 128 KB (reads above 0x20000 mirror it).
+- Gate 3: on AC, no game running; the dumps are the rollback in `env-assets/mcu-dumps/`.
+- Gate 4: S 321 then M 321 written and read back equal, about 58 s each. Both chips and the N-KEY report
+  321; the kernel's 319 warning is gone on the N-KEY's next enumeration, and the pad came back.
+- Fork gap for the pull request: after M's reset the main chip returns as the XInput pad, not as an
+  N-KEY, so `fwupdtool` waits for a replug that never matches and exits 3 after a finished write.
