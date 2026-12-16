@@ -67,3 +67,19 @@ Asked 2026-12-16 (Fedora, through the coordinator): set up the fwupd that can wr
 `asus-hid`, built at a pinned commit, run as `fwupdtool` on the Ally without replacing the system fwupd), take
 the V321 image from ASUS's package as data, and flash only past a gate: fwupdtool sees both MCUs at 318,
 the image parses and its region and version 321 check out, the Ally on AC and idle.
+
+Gate failed 2026-12-16, nothing written:
+
+- Payload: ASUS's V321 zip (sha256 matches) holds a 7-Zip self-extractor whose `ROGMCUFWUpdateTool/fw/`
+  has one image per microcontroller, `FGA80100.RC71LM.321.bin` and `FGA80100.RC71LS.321.bin` (0x1E000
+  bytes each; `info.ini` names the M image `MAINBIN`), unpacked with 7-Zip as data. Each carries the
+  description fwupd reads at 0x2010 (`FGA80100`, `RC71LM`/`RC71LS`, `321`).
+- fwupd main at `585094d5` (asus-hid writing from `7a76b7d9`, 2026-07-29) takes one image for the whole
+  part, up to `FirmwareSizeMax` 0x40000, whose last 0x400 bytes are a trailer naming the region to write.
+  ASUS's images have no trailer (all 0xFF), so `fu_asus_hid_firmware_parse` refuses them ("trailer region
+  0xffffffff..0xffffffff is not within the image"), and nothing says where in the flash each image goes.
+  Making them fit would mean inventing the flash layout, which is the failure the gate is for.
+- fwupd was not built: without a payload it accepts there is nothing for it to write.
+
+Open: the fwupd-format image comes from ASUS through LVFS (none published for the Ally), or the flash
+layout from a source that documents it; otherwise ASUS's tool on Windows (above).
