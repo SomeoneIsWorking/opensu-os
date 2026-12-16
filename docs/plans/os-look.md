@@ -24,6 +24,15 @@ start menu icon and perhaps a theme.
 - The wallpaper (2026-12-16, Fedora, after the screenshots): the user does not like the
   generated gradient with the mark; the wallpaper is an existing one under MIT or another
   permissive licence (CC0, BSD, zlib), chosen by the user from candidates shown on the desktop.
+- The panel (2026-12-16, Fedora, after the screenshots): openSU's mark stays the start menu's
+  icon. openSU itself gets a shortcut on the desktop and a pin in the panel's task manager beside
+  the start button. Two identical marks side by side would look wrong, so openSU's own app icon
+  changes and the bare mark stays the start menu's.
+- Decided with it: the openSU app icon is the mark on a filled rounded-square tile in the scheme's
+  surface or accent colours, an app shape beside the bare start button; it comes from openSU's own
+  icon, which openSU builds and installs. The session switch to openSU's gaming session shows a
+  gamepad glyph, taken from the shared `port-assets` set when it has one. The look package's
+  default panel pins openSU.
 
 ## Progress
 
