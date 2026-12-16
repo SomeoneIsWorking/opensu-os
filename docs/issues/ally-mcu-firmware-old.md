@@ -43,7 +43,21 @@ Found 2026-12-16:
   power-on of OpenGamingCollective/linux#149. So after the update the patch is expected to be unneeded;
   not shown on the device yet.
 
-Next, the user's: running ASUS's MCU tool needs Windows 11 on the Ally (`docs/issues/` holds no Windows
-install; the Ally runs the image). The steps and risk are in the report of 2026-12-16; after the update:
-the warning gone, fwupd reading 321, a cold boot on the image, then a cold boot with the `RC71L` line
-inert (on 321 the line is skipped, so the stock OGC kernel and the image's behave the same there).
+Next, the user's decision: ASUS's MCU tool needs Windows 11 running on the Ally, and the Ally has no
+Windows install. Ways to get there, each with its risk:
+
+1. Windows 11 on an external USB-C SSD, booted once from the boot menu (Volume Down + Power, then the
+   boot device), the Ally on its charger: run `ROGMCUFWUpdateTool_RC71_OneKey_v321.exe` from ASUS's zip
+   and let it restart the MCU. The image's disk is not touched. Risk: losing power or killing the tool
+   mid-flash leaves the MCU in its ITE recovery bootloader (fwupd documents that the bootloader is not
+   overwritten), with the pad, buttons and power button unresponsive until a rerun of the tool.
+2. Wait for fwupd `2027.0` and an ASUS upload to LVFS; then `fwupdmgr update` on the image. No date.
+3. Not taken: ASUS's tool under Wine (it drives the MCU's bootloader through HID), an unreleased fwupd,
+   or a payload pulled out of ASUS's executable.
+
+BIOS `343` is optional for this (the MCU notes ask for the latest BIOS only for the Xbox button
+layout); if wanted, EZ Flash: `RC71LAS.343` from `RC71LAS343.zip` on a FAT32 USB stick, the BIOS's
+Advanced Mode, ASUS EZ Flash, the file, on the charger.
+
+After the MCU update: the warning gone, fwupd reading 321, a cold boot of the image with the pad,
+N-KEY device and stick lights, which on 321 no longer depends on the `RC71L` line.
