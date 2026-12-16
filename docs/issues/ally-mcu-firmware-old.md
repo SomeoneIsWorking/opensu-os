@@ -156,3 +156,18 @@ run from `~/agents/opensu-os/fwupd-ally` with the system fwupd masked for the ru
   OpenGamingCollective/linux#149 is still needed: that is the boot-time `0xB8` power-on gate in
   asus-wmi, which the firmware does not touch, and testing it needs an unpatched kernel booted cold
   with the MCU's USB off, which needs the user's go.
+
+Decided 2026-12-16 (Fedora, through the coordinator), the user: the fwupd pull request is opened without
+their review, after the fork gap is fixed with proper counterpart matching, not a skipped wait.
+- fwupd's policy, read 2026-12-16: `CONTRIBUTING.md` says nothing on AI or LLM contributions, and the
+  repository carries an `AGENTS.md` written for coding agents, so an assisted pull request is allowed
+  and no disclosure is asked for.
+- The gap's shape: M's bootloader `048D:89DC` sits on USB port 1-2, where M runs as the XInput pad
+  (`045E:028E`, `xpad`, no hidraw), while the N-KEY on 1-3 never leaves. fwupd's replug model is a device
+  removed and re-added that matches by GUID, so the device that returns after M's reset is the pad.
+  The fix: `asus-hid` claims that pad as a USB device only where a HwId quirk flag marks an RC71L (an
+  Xbox 360 pad ID is shared by every such pad), gives it `REPLUG_MATCH_GUID` and the `89DC` counterpart,
+  makes it M's update target with the N-KEY as its proxy (version through `MAIN_FW_VERSION`, detach through
+  `0xD2`), and drops M as an N-KEY child on that part so M is represented once. Proof on the Ally: a
+  detach to `89DC` and an attach back with no write, the wait ending on the pad, and the plugin's
+  emulation test updated.
