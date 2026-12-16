@@ -1,6 +1,6 @@
 # State
 
-Current focus: G006 for G001. The image with its own kernel (7.3.8-ogc4.1.opensu1) runs on the Ally since 2026-12-16, with the pad driver bound at a cold boot. Next: the speaker correction shown on the device, openSU's keyboard at the next sign-in, and the CachyOS comparison (kernel step 3).
+Current focus: G006 for G001. The image with its own kernel (7.3.8-ogc4.1.opensu1) runs on the Ally since 2026-12-16, with the pad driver bound at a cold boot. Next: the speaker correction shown on the device (headphones), openSU's keyboard typed by touch, and the CachyOS comparison (kernel step 3).
 
 | Capability | State | Evidence |
 | --- | --- | --- |
@@ -16,6 +16,8 @@ Current focus: G006 for G001. The image with its own kernel (7.3.8-ogc4.1.opensu
 | Pairing and disconnect from openSU (G002) | missing | |
 | Desktop-mode system app (G003) | missing | |
 | openSU updater apart from the image (G004) | missing | |
+| openSU's look (plan 14) | verified | 2026-12-16 on the Ally, image `4af21b5b`, the kept Bazzite home: Saturnian Profile on the desktop, lock screen and plasmalogin's greeter, openSU Dark current in System Settings, the mark as the start button with openSU pinned beside it (frames in `~/agents/opensu-os/look14/`); Neptune Purple Dark and Leafy (Moon) ship beside it |
+| openSU's keyboard as the OS input method (plan 12) | partial | KWin and the greeter's KWin run `/usr/bin/opensu-input-method`; on the Ally (2026-12-16) it fits the screen on the desktop, lock screen and greeter, types by pad on the lock screen and the greeter, and keeps working across an output swap and DPMS off and on; typing by touch not yet shown |
 | The image updated from openSU's System tab | verified | 2026-12-16 on the Ally: `tools.image send --layout-only` wrote `edb7fbae` into the OCI layout origin `~/opensu-os.oci`; openSU's Update checked (0.39 s, `cachedUpdate` set) and staged it through the seat-user units (plan 20); after a reboot the Ally booted `edb7fbae` |
 | Installer ISO (G005) | missing | |
 | Module signing with our own key for Secure Boot | missing | |

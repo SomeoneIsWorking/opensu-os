@@ -1,8 +1,9 @@
 ---
 id: 14
 title: opensu-os's own look (start menu icon, theme)
-status: in progress
+status: done
 created: 2026-12-15
+updated: 2026-12-16
 ---
 
 # opensu-os's own look
@@ -63,5 +64,28 @@ start menu icon and perhaps a theme.
   Space Science Institute, edited by Julius Enriquez, public domain, from Budgie's CC0 set) and
   Leafy (Moon) (fvrests of Rosé Pine; the repository is CC0, its licence added in 2025 after the
   image).
-- Left for after the OK: `/etc/xdg/kdeglobals` naming the package for new homes, the lock and
-  login wallpaper defaults, and an update script that gives carried-over homes the look once.
+- The look is the default (2026-12-16, after the user's pick): `look/wallpapers.json` lists the three
+  wallpapers with credit, licence, a URL pinned to a commit and its sha256; the `look` stage fetches
+  them and writes Plasma packages `SaturnianProfile`, `NeptunePurpleDark` and `LeafyMoon`, each with
+  its credit in `metadata.json` and `COPYRIGHT`, also in the README's licence notes. The generated
+  `openSU` wallpaper is gone. `/etc/xdg/kdeglobals` names the look for every home that names none,
+  `/etc/xdg/kscreenlockerrc` and the plasmalogin drop-in `60-opensu-os-look.conf` give the lock and
+  login screens Saturn. A carried-over home: startplasma sources
+  `/etc/xdg/plasma-workspace/env/opensu-os-look.sh` before it applies the look, which removes a
+  `LookAndFeelPackage` naming a package the image lacks (Bazzite's `com.valve.vapor.desktop`), so the
+  image's default shows through and startplasma applies it with its colours in the same sign-in;
+  `kwriteconfig6 --delete` is not usable there, since its `[$d]` mark hides the default as well.
+  The Plasma update script `opensu-os-look.js` runs once per user and sets Saturn on every desktop,
+  the mark on launchers, openSU first in the task manager, and drops pins of apps the image lacks
+  (it replaces `opensu-os-home-from-another-system.js`, whose look-name check the env script would
+  now always defeat).
+- Shown on the Ally (2026-12-16 20:15, image `4af21b5b`, the kept Bazzite home, on the Ally's own panel
+  `eDP-1` at scale 1.5): at the first sign-in the env script had removed `com.valve.vapor.desktop`,
+  startplasma wrote the look into `kdedefaults` (`package` = `org.opensu.os.desktop`, `ColorScheme=OpenSUDark`)
+  and applied its colours, and the update script set Saturn on both desktops, `icon=opensu-os` on the
+  launcher and `launchers=applications:opensu.desktop,…zen…,systemsettings,filemanager`. Frames
+  (`~/agents/opensu-os/look14/` on the Ally): `1-desktop.png` (Saturn, the bare mark as the start button,
+  openSU's tile pinned beside it), `2-scheme.png` (System Settings with openSU Dark current),
+  `3-lock.png`/`4-lock-keyboard.png` (the lock screen over Saturn) and `9-login.png`/`13-login-typed-pad.png`
+  (plasmalogin's greeter over Saturn, reached with the seat's `SwitchToGreeter`, the session kept and
+  unlocked afterwards).

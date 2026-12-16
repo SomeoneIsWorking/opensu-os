@@ -1,0 +1,3 @@
+# New homes, and homes whose own look is not installed, take openSU's look.
+[KDE]
+LookAndFeelPackage=org.opensu.os.desktop

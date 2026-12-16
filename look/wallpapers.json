@@ -1,0 +1,35 @@
+[
+    {
+        "id": "SaturnianProfile",
+        "name": "Saturnian Profile",
+        "authors": ["NASA/JPL-Caltech/Space Science Institute", "Julius Enriquez (edit)"],
+        "license": "CC0-1.0",
+        "credit": "Courtesy NASA/JPL-Caltech/Space Science Institute; edited by Julius Enriquez. The NASA image is public domain; the edit ships in Budgie's backgrounds under CC0 1.0.",
+        "source": "https://github.com/BuddiesOfBudgie/budgie-backgrounds/blob/1bae134be0740d15296ab53c49427bfefa856d46/backgrounds/saturnian-profile.jpg",
+        "url": "https://raw.githubusercontent.com/BuddiesOfBudgie/budgie-backgrounds/1bae134be0740d15296ab53c49427bfefa856d46/backgrounds/saturnian-profile.jpg",
+        "sha256": "1eaa444f20a9e0f0ba1f66e6100cdce1fda74534cf2f97e6930f33178383b0b3",
+        "size": [6000, 2500]
+    },
+    {
+        "id": "NeptunePurpleDark",
+        "name": "Neptune Purple Dark",
+        "authors": ["fizzyizzy05"],
+        "license": "CC0-1.0",
+        "credit": "By fizzyizzy05, under CC0 1.0.",
+        "source": "https://github.com/fizzyizzy05/neptune-wallpapers-kde/blob/4472b1cbb5884196195107bf1cc63f7d2546bf1e/Neptune%20Purple%20Dark.png",
+        "url": "https://raw.githubusercontent.com/fizzyizzy05/neptune-wallpapers-kde/4472b1cbb5884196195107bf1cc63f7d2546bf1e/Neptune%20Purple%20Dark.png",
+        "sha256": "ddb06399051c680ce07171b18024432c529a6b411f4d4a7a68e1a317554a6352",
+        "size": [5120, 2880]
+    },
+    {
+        "id": "LeafyMoon",
+        "name": "Leafy (Moon)",
+        "authors": ["fvrests (Rosé Pine)"],
+        "license": "CC0-1.0",
+        "credit": "By fvrests for Rosé Pine. The wallpapers repository is under CC0 1.0, a licence added after this image was published there.",
+        "source": "https://github.com/rose-pine/wallpapers/blob/5231136a4c03c027bad61f9a9d775f23feb1e5d9/illustration/leafy-moon.png",
+        "url": "https://raw.githubusercontent.com/rose-pine/wallpapers/5231136a4c03c027bad61f9a9d775f23feb1e5d9/illustration/leafy-moon.png",
+        "sha256": "69dc70f6c2a9a6c12cf489622ed985a45e789eba7a86bf3f0b46245f16998255",
+        "size": [5120, 3202]
+    }
+]

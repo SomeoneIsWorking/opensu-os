@@ -33,3 +33,6 @@ pins System Settings and Dolphin (Zen, a Flatpak in `/var`, stays on the Ally). 
 needed nothing: Plasma already falls back to the default when Bazzite's file is gone. Bazzite's
 Vapor colours in `kdeglobals` are left as they are. Not yet seen on the Ally: it boots the image
 again only after the kernel plan's checks (`docs/plans/kernel.md`).
+
+Since 2026-12-16 (plan 14) `opensu-os-look.js` carries this fix: once per user the launchers get the
+look's `opensu-os` mark and pins of apps not installed go; `opensu-os-home-from-another-system.js` is gone.

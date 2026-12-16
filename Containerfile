@@ -65,12 +65,11 @@ RUN cmake -S /src/opensu -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOPENSU_
     && mkdir -p /out/usr/share \
     && cp -r /src/opensu/assets /out/usr/share/opensu
 
-# The look's colour scheme and wallpaper, from openSU's dark theme and mark over Breeze Dark's scheme.
+# The look's colour scheme, from openSU's dark theme over Breeze Dark's, and its wallpapers, pinned by hash.
 FROM ${BASE} AS look
-COPY look/generate.py /src/generate.py
+COPY look/generate.py look/wallpapers.json /src/
 COPY vendor/opensu/assets/interface-themes/glass-dark/theme.json /src/theme.json
-COPY vendor/opensu/assets/icons/opensu.svg /src/opensu.svg
-RUN python3 /src/generate.py --theme /src/theme.json --mark /src/opensu.svg \
+RUN python3 /src/generate.py --theme /src/theme.json --wallpapers /src/wallpapers.json \
         --breeze-dark /usr/share/color-schemes/BreezeDark.colors --out /out
 
 FROM ${BASE}
