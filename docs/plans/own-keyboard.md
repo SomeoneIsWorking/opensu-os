@@ -1,7 +1,7 @@
 ---
 id: 12
 title: Our own on-screen keyboard for the OS
-status: planned
+status: in progress
 created: 2026-12-15
 ---
 
@@ -138,7 +138,18 @@ split in openSU (for the openSU session to do; nothing here copies it):
   scale 1.5) while locked, the panel refits inside the new output on the lock screen; switched back, the
   method logs "an output went away; 1 left" and "the panel is 1920x216 on a 1920x1080 output". KWin's
   frames are black while the output is in DPMS off.
-- Not shown yet: typing by pad on the lock screen (stick and face-button events written into the
-  built-in pad's evdev node typed nothing: the pad service grabs that node, so written events reach
-  only the service; the injection has to go through a pad the service serves, such as a uinput Xbox
-  pad), the greeter, and typing by touch, which needs a person at the Ally.
+- Typed by pad on the lock screen and the greeter (2026-12-16 20:17 to 20:20, image `4af21b5b`, the
+  Ally's panel `eDP-1` at scale 1.5). Events written into the built-in pad's node reach only the pad
+  service, which grabs it, so the pad was a uinput Xbox 360 pad (`045e:028e`); `opensu-pads` served it
+  ("controller connected: Microsoft X-Box 360 pad") and the keyboard read the service's pad. Stick up
+  with A, B, Y typed three characters into the password field and LB three times erased them, on the
+  lock screen (`5-lock-typed-pad.png`, `6-lock-deleted-pad.png` in `~/agents/opensu-os/look14/`) and on
+  plasmalogin's greeter (`13-login-typed-pad.png`, `14-login-deleted-pad.png`). The greeter came from
+  the seat's `SwitchToGreeter`, which keeps the signed-in session; its KWin started
+  `/usr/bin/opensu-input-method` from the drop-in, the panel fitted 1280x144 on the 1280x720 output, and
+  the greeter's own idle clock hides the field until a key press. The session was activated and
+  unlocked afterwards and the greeter's session ended. Nothing was submitted.
+- Output off and on with the lock screen's keyboard up: `kscreen-doctor --dpms off`, then on; the
+  panel was still drawn and the pad typed two characters into the field (`8-lock-typed-after-dpms.png`).
+  The output's loss and return were shown before with the `DP-2`/`eDP-1` swap.
+- Left: typing by touch, which needs a person at the Ally.
