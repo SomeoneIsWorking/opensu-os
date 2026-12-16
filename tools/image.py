@@ -5,20 +5,22 @@ from __future__ import annotations
 import argparse
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 IMAGE = "localhost/opensu-os:latest"
-# One archive path on every machine, whichever image was sent last: the bootc origin `send` switches to.
-ARCHIVE_NAME = "opensu-os.ociarchive"
+# One OCI layout directory on every machine, whichever image was sent last: the bootc origin `send` stages
+# from. A directory, not an oci-archive: bootc reads an archive only after unpacking all of it into /var/tmp.
+LAYOUT_NAME = "opensu-os.oci"
 KERNEL_DIR = ROOT / "kernel"
 # Run on the machine: bootc switch to the origin it already has stages nothing, so that case upgrades.
 STAGE = (
-    f'a="$HOME/{ARCHIVE_NAME}"; '
+    f'a="$HOME/{LAYOUT_NAME}"; '
     r'if sudo -n bootc status --format=json | grep -Fq "\"image\":\"$a\""; '
-    'then sudo -n bootc upgrade; else sudo -n bootc switch --transport oci-archive "$a"; fi'
+    'then sudo -n bootc upgrade; else sudo -n bootc switch --transport oci "$a"; fi'
 )
 
 
@@ -59,17 +61,20 @@ def build(args: argparse.Namespace) -> None:
 
 
 def send(args: argparse.Namespace) -> None:
-    archive = ROOT / "build" / ARCHIVE_NAME
-    archive.parent.mkdir(exist_ok=True)
-    archive.unlink(missing_ok=True)
-    run(["podman", "save", "--format", "oci-archive", "-o", str(archive), args.image])
+    layout = ROOT / "build" / LAYOUT_NAME
+    if layout.exists():
+        shutil.rmtree(layout)
+    run(["podman", "save", "--format", "oci-dir", "-o", str(layout), args.image])
     try:
-        run(["rsync", "--partial", "--progress", str(archive), f"{args.host}:{ARCHIVE_NAME}"])
+        # Blobs are named by digest, so the machine's copies of unchanged layers stay; the index goes last.
+        run(["rsync", "-a", "--mkpath", "--ignore-existing", "--delete", "--progress", f"{layout}/blobs/",
+             f"{args.host}:{LAYOUT_NAME}/blobs/"])
+        run(["rsync", "-a", f"{layout}/oci-layout", f"{layout}/index.json", f"{args.host}:{LAYOUT_NAME}/"])
     finally:
-        archive.unlink()
+        shutil.rmtree(layout)
     if subprocess.run(["ssh", args.host, STAGE]).returncode != 0:
         sys.exit(f"cannot stage it without a password; on {args.host} run:\n"
-                 f"  sudo bootc switch --transport oci-archive ~/{ARCHIVE_NAME}  (or sudo bootc upgrade when that "
+                 f"  sudo bootc switch --transport oci ~/{LAYOUT_NAME}  (or sudo bootc upgrade when that "
                  "is already its origin)")
     print(f"Staged on {args.host}; it boots at the next reboot (the running deployment stays as the rollback).")
 
@@ -93,8 +98,9 @@ def main() -> None:
     builder.set_defaults(func=build)
     sender = commands.add_parser(
         "send",
-        help=f"copy the built image to HOST as ~/{ARCHIVE_NAME} and stage it there with bootc switch from that path, "
-        "the origin every later send stages from; needs passwordless sudo on HOST, else prints the command",
+        help=f"copy the built image to HOST as the OCI layout ~/{LAYOUT_NAME} (layers it already has are not sent) "
+        "and stage it there from that path, the origin every later send stages from; needs passwordless sudo on "
+        "HOST, else prints the command",
     )
     sender.add_argument("host", help="ssh host to copy to, such as ally")
     sender.add_argument("--image", default=IMAGE, help=f"the image to send (default {IMAGE})")
