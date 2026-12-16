@@ -55,8 +55,9 @@ Step 1 (2026-12-15):
   `Containerfile` takes as `ARG KERNEL`.
 - `tools.image kernel` builds the `fetch` stage (downloads and build dependencies) with SELinux labels on,
   then the compile from its cache with labels off (AF_ALG in `%install`) and `--network=none`, so the hours of
-  compile start no pasta: this machine's pasta (passt `20261204`) outlives a container that moved traffic,
-  labelled or not, and one outlived the first build by 17 hours (2026-12-16).
+  compile start no pasta: one outlived the first build by 17 hours (2026-12-16). A pasta outliving a
+  networked `podman run --rm` was seen twice more that day, labelled and not, and not reproduced on a
+  clean retry of the same command.
 - xone: the fork's stage installs the kernel's `kernel-devel` from the same image and builds against it.
 - `scx_lavd`: `scx-scheds` and `scx-tools` from Terra, Bazzite's source (Fedora 45 does not ship
   them), installed with Terra's GPG key tracked as `keys/RPM-GPG-KEY-terra45` (identical to the
