@@ -65,6 +65,14 @@ RUN cmake -S /src/opensu -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOPENSU_
     && mkdir -p /out/usr/share \
     && cp -r /src/opensu/assets /out/usr/share/opensu
 
+# The look's colour scheme and wallpaper, from openSU's dark theme and mark over Breeze Dark's scheme.
+FROM ${BASE} AS look
+COPY look/generate.py /src/generate.py
+COPY vendor/opensu/assets/interface-themes/glass-dark/theme.json /src/theme.json
+COPY vendor/opensu/assets/icons/opensu.svg /src/opensu.svg
+RUN python3 /src/generate.py --theme /src/theme.json --mark /src/opensu.svg \
+        --breeze-dark /usr/share/color-schemes/BreezeDark.colors --out /out
+
 FROM ${BASE}
 # The kernel replaces Fedora's; rpm-ostree's kernel-install hook writes its initramfs.
 RUN --mount=type=bind,from=kernel,src=/kernel-rpms,dst=/tmp/kernel-rpms \
@@ -102,13 +110,19 @@ COPY vendor/xone/install/udev.rules /usr/lib/udev/rules.d/70-xone.rules
 COPY --chmod=0755 vendor/xone/pairing/xone-pair.sh /usr/bin/xone-pair
 COPY vendor/xone/pairing/xone-pair.desktop /usr/share/applications/xone-pair.desktop
 COPY system_files/ /
+# openSU's look: its look-and-feel package, colour scheme, wallpaper and the launcher's mark.
+COPY --from=look /out/ /
+COPY look/org.opensu.os.desktop /usr/share/plasma/look-and-feel/org.opensu.os.desktop
+COPY vendor/opensu/assets/icons/opensu.svg /usr/share/icons/hicolor/scalable/apps/opensu-os.svg
 # scx_loader is wanted from /usr so an /etc kept from another system cannot drop it; /etc/scx_loader.toml picks scx_lavd.
 # A machine without its own /etc/hostname is called opensu, not Fedora's default.
+# The hicolor cache is rebuilt so the launcher finds the mark.
 RUN kernel="$(ls /usr/lib/modules | grep -v xone-staging)" \
     && mkdir -p "/usr/lib/modules/${kernel}/extra/xone" \
     && mv /usr/lib/modules/xone-staging/*.ko "/usr/lib/modules/${kernel}/extra/xone/" \
     && rmdir /usr/lib/modules/xone-staging \
     && depmod -a "${kernel}" \
     && ln -s ../scx_loader.service /usr/lib/systemd/system/multi-user.target.wants/scx_loader.service \
+    && gtk-update-icon-cache -f /usr/share/icons/hicolor \
     && sed -i 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="opensu"/' /usr/lib/os-release \
     && bootc container lint

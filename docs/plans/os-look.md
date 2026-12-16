@@ -1,7 +1,7 @@
 ---
 id: 14
 title: opensu-os's own look (start menu icon, theme)
-status: planned
+status: in progress
 created: 2026-12-15
 ---
 
@@ -21,3 +21,22 @@ start menu icon and perhaps a theme.
 - Kept small: no forked Breeze, only a colour scheme, the icon, the wallpaper, and the login and
   lock screens to match.
 - Shown to the user as screenshots before it becomes the default.
+- The wallpaper (2026-12-16, Fedora, after the screenshots): the user does not like the
+  generated gradient with the mark; the wallpaper is an existing one under MIT or another
+  permissive licence (CC0, BSD, zlib), chosen by the user from candidates shown on the desktop.
+
+## Progress
+
+- The package is in the image (2026-12-16) without being the default: `look/` holds the
+  look-and-feel package `org.opensu.os.desktop` and the generator of its `OpenSUDark` colour scheme
+  and `openSU` wallpaper; System Settings lists it as "openSU".
+- Shown in the image's nested KWin at 1280x720 scale 1.5 (the Ally's 1920x1080), a new home given
+  the look as startplasma gives it (2026-12-16): the desktop with the wallpaper and the mark on the
+  launcher, Dolphin, System Settings with "openSU Dark" current, Kickoff, the lock screen with the
+  wallpaper (`kscreenlockerrc`) and the login screen's wallpaper layer (`plasma-login-wallpaper`,
+  from a `plasmalogin.conf.d` drop-in). The greeter's `--test` mode paints a fixed dark grey behind
+  its UI, so the login screen was shown as its two layers. The screenshots went to the user for
+  their OK. The user turned down the wallpaper; three permissively licensed candidates are being
+  shown on the desktop for them to pick from.
+- Left for after the OK: `/etc/xdg/kdeglobals` naming the package for new homes, the lock and
+  login wallpaper defaults, and an update script that gives carried-over homes the look once.
