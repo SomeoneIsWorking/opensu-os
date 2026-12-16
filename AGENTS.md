@@ -15,3 +15,7 @@
   `~/.config/systemd/user` (a `systemd-inhibit --what=sleep` block, so the screen still dims),
   keeps it from sleeping across reboots. Agents leave it in place and never start a transient
   `systemd-run` copy.
+- A proof that opens plasmalogin's greeter with the seat's `SwitchToGreeter` leaves it by
+  restarting `plasmalogin` while the Ally is idle, never with `loginctl terminate-session` on the
+  greeter's session: plasmalogin keeps a greeter ended that way in its seat, and the next session
+  end then gets no relogin and a black screen (issue 24).
