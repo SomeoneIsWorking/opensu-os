@@ -33,6 +33,14 @@ start menu icon and perhaps a theme.
   icon, which openSU builds and installs. The session switch to openSU's gaming session shows a
   gamepad glyph, taken from the shared `port-assets` set when it has one. The look package's
   default panel pins openSU.
+- The wallpaper chosen (2026-12-16, Fedora, through the coordinator): the user likes all three
+  candidates and Saturnian Profile most. Saturnian Profile is the default for the desktop, lock and
+  login; Neptune Purple Dark and Leafy (Moon) ship too, for Plasma's wallpaper chooser. All three are
+  credited in the image's licence notes (Saturn as "Courtesy NASA/JPL-Caltech/Space Science
+  Institute", edited by Julius Enriquez). The weaker licence cases: Saturn is a NASA image released
+  as public domain with an edit by a Budgie contributor, and Leafy's CC0 was added to its repository
+  after the image. Picking approves the look: it becomes the default for new homes and, once,
+  for carried-over homes such as the Ally's.
 
 ## Progress
 

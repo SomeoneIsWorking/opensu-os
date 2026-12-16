@@ -117,3 +117,14 @@ Stopped before step 3 (no detach, no dump): flashing the second chip alone leave
 which ASUS's tool never does. Writing both through fwupd needs the main-chip path added to the
 `asus-hid` plugin (the `0xD2` switch, the `89DC` bootloader, the M image at its own offsets) and proven
 on this Ally, which is new code on the path that can brick the pad; the user's decision.
+
+Decided 2026-12-16 (Fedora, through the coordinator), the user: add the main-chip path to `asus-hid` and
+flash the Ally (option 2 above). The gates: the plugin built at a pinned fwupd main outside the system
+install, doing what ASUS's tool does (`0x5A 0xD2`, `048D:89DC`, file offset = flash offset over
+0x2000..0x1AFFF, the boot area rewritten only when it differs, 0..0x1AFFF read back after each write, S
+before M); both chips dumped read-only through their bootloaders first and the layout proven against
+ASUS's 318 images if any official package has them, else against the dumps' 0x2010 descriptors and the
+321 images' shared boot area, with that proof's strength reported before any write; the Ally on AC and
+idle, the dumps kept in `env-assets/` as the rollback; recovery from the bootloader on a failure, never a
+power-off; afterwards the 319 warning gone, both chips at 321, and a reboot bringing back the pad, N-KEY,
+lights and power button, then whether OpenGamingCollective/linux#149 is still needed.

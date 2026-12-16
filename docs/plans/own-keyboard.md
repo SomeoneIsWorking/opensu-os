@@ -126,3 +126,19 @@ split in openSU (for the openSU session to do; nothing here copies it):
   9f3cff48 (issue 318) lets SIGTERM end it, so KWin's unit stops at once.
 - On the Ally (2026-12-16 10:08, image `3e9cdc64`), KWin runs `/usr/bin/opensu-input-method`, and at the
   first activation after sign-in the panel is in a screenshot finished 0.6 s after the call.
+- Step 4 decided 2026-12-16 (through the coordinator): plasma-keyboard and `kcm-plasma-keyboard` stay in
+  the image, not selected: plasma-workspace requires plasma-keyboard by name, and removing it past that
+  would leave the package database broken for every later layer and update. Nothing starts it: KWin
+  takes `/etc/xdg/kwinrc`'s method, the greeter's KWin the drop-in's, and on the Ally (2026-12-16, image
+  `edb7fbae`) no `plasma-keyboard` process runs beside `/usr/bin/opensu-input-method`.
+- Lock screen on the Ally (2026-12-16, session 742 locked with `loginctl lock-session`): the method
+  logged a focused field when the lock screen came up, and after KWin's `forceActivate` its frame
+  shows openSU's daisy keyboard docked at the screen's foot under the password field, inside the
+  screen, 1920x1080 at scale 1. With the TV's output (`DP-2`) swapped for the Ally's own panel (`eDP-1`,
+  scale 1.5) while locked, the panel refits inside the new output on the lock screen; switched back, the
+  method logs "an output went away; 1 left" and "the panel is 1920x216 on a 1920x1080 output". KWin's
+  frames are black while the output is in DPMS off.
+- Not shown yet: typing by pad on the lock screen (stick and face-button events written into the
+  built-in pad's evdev node typed nothing: the pad service grabs that node, so written events reach
+  only the service; the injection has to go through a pad the service serves, such as a uinput Xbox
+  pad), the greeter, and typing by touch, which needs a person at the Ally.
