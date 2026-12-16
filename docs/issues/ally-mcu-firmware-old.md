@@ -16,7 +16,34 @@ Seen on the Ally 2026-12-16 (BIOS `RC71L.342`, dated 2025-02-11, kernel `7.3.8-o
 every boot `asus_rog_ally` logs "The MCU firmware version must be 319 or greater to avoid issues
 with suspend", and the N-KEY device's `mcu_version` attribute reads `0`.
 
-To find: the official update path (ASUS's RC71L BIOS and whether it carries the MCU firmware, fwupd
-and LVFS, ASUS's MCU updater outside Windows) and whether `0` is a failed read or the real version.
-Then, after an update: the warning, `mcu_version`, a cold boot with the issue 8 patch, and whether
-the pad and the stick lights come up at a cold boot without it.
+Found 2026-12-16:
+
+- The MCU runs `318`: fwupd 2.1.10 on the Ally reads both microcontrollers (`PART_RC71LS`, `PART_RC71LM`)
+  as 318, below the driver's `ROG_ALLY_MIN_MCU` 319. `mcu_version` reading `0` is the driver, not the
+  firmware: `hid-asus.c:validate_mcu_fw_version` reads and compares the version but stores it nowhere, and
+  `hid-asus-ally.c` never assigns `drvdata.mcu_version` (OGC `v7.3.8-ogc4`).
+- ASUS's RC71L page (support API, 2026-12-16): BIOS `343` (2026-10-14, "New function of Audio") as
+  `RC71LAS343.zip` for EZ Flash (sha256 `9C39E768…28F30EE`, an AMI Aptio signed capsule, GUID `4a3ca68b`)
+  and as a Windows installer (`ASUS_RC71L_343_BIOS_Update.exe`, `A9C5FCFD…90328CED`, an Inno Setup 6.1
+  firmware-driver package). The MCU firmware is not in the BIOS: it ships as "ROG MCU Firmware Update
+  tool" `V321` (2026-10-19, `ROGMCUFWupdate_V321_18139_1.zip`, `371A99EC…CA546404`), a Windows 11
+  program (`ROGMCUFWUpdateTool_RC71_OneKey_v321.exe`). All three were downloaded from `dlcdnets.asus.com`
+  and match ASUS's published sha256.
+- No safe Linux path for the MCU: LVFS offers no firmware for the Ally (`fwupdmgr get-updates`: none),
+  the MCUs are not Updatable in fwupd 2.1.10, and firmware writing in fwupd's `asus-hid` plugin exists
+  only on fwupd's main branch for its unreleased `2027.0`. ASUS's tool is Windows only.
+- The BIOS has a Linux path in principle (the ESRT entry `b89ff2c6`, version 834 = 342, took a capsule
+  before, last attempt successful), but LVFS has no 343 and the matching capsule sits inside the
+  Windows installer, which released tools cannot unpack. EZ Flash needs hands at the device. The BIOS
+  update does not carry the MCU fix.
+- What the update changes for the kernel: below 319 `validate_mcu_fw_version` leaves asus-wmi's MCU
+  hack on, whose suspend prepare sends `0xB7` and cuts the MCU's USB power (issue 8). From 319 it turns
+  the hack off and sets `mcu_powersave`; since `hid_asus_ally` binds about 9 s before `asus_wmi` loads,
+  `asus_wmi_add` then finds the hack already decided and skips the boot block that holds the `RC71L`
+  power-on of OpenGamingCollective/linux#149. So after the update the patch is expected to be unneeded;
+  not shown on the device yet.
+
+Next, the user's: running ASUS's MCU tool needs Windows 11 on the Ally (`docs/issues/` holds no Windows
+install; the Ally runs the image). The steps and risk are in the report of 2026-12-16; after the update:
+the warning gone, fwupd reading 321, a cold boot on the image, then a cold boot with the `RC71L` line
+inert (on 321 the line is skipped, so the stock OGC kernel and the image's behave the same there).
