@@ -53,7 +53,8 @@ Userspace glue in openSU's pad service:
   that driver, opensu-pads would read one evdev pad like any other: no key-to-button replay, no
   tap timing for buttons that send no release, no long-press key pairs, no MCU remap of the back
   buttons to F14/F15, and no merging of devices. The work is plan 25
-  (`docs/plans/ally-one-pad-device.md`).
+  (`docs/plans/ally-one-pad-device.md`), blocked 2026-12-16: the one-device driver covers only the
+  Ally X, and the RC71L's MCU sends the side buttons with no press and release of their own.
 
 Package sources besides Fedora: Terra for `scx-scheds`/`scx-tools` and RPM Fusion for FFmpeg, x264 and
 Mesa's freeworld VA-API driver; repositories, not forks.

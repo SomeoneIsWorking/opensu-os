@@ -1,7 +1,7 @@
 ---
 id: 25
 title: The Ally's controls as one kernel device
-status: planned
+status: blocked
 created: 2026-12-16
 updated: 2026-12-16
 ---
@@ -34,8 +34,47 @@ kernel devices in userspace (issue 23).
   (`KEY_F16`, `KEY_PROG1`, and `KEY_F17`/`KEY_F18` for a long press), so the MCU's short and long
   presses are all it reports: a held Guide cannot be seen (openSU issue 335).
 
+## Findings (2026-12-16, Ally RC71L on image ec62f229, kernel `7.3.8-ogc4.1.opensu1.fc45`)
+
+Read with `gh api` and kernel.org patchwork; nothing cloned or built.
+
+- No driver presents the original Ally (RC71L, `0B05:1ABE`) as one device, neither OGC's
+  `features/asus` (head `a72170b2c2`, 2026-12-10) nor upstream. The one gamepad device,
+  `ASUS ROG Ally X Gamepad` with `BTN_MODE`, exists only for the Ally X, whose MCU has a HID gamepad
+  interface (report `0x0B`); the driver's own comment says the side-button grab works only on the
+  Ally X. On the RC71L the pad is the MCU's XInput interface, bound by `xpad`
+  (`Microsoft X-Box 360 pad`), and the side buttons stay keys on the HID `ASUS ROG Ally Config`
+  device. Joining them in the kernel would need `xpad` and `hid-asus` to share one input device
+  across two drivers, which no series attempts.
+- Upstream: Denis Benato's `HID: asus: add support for ROG Ally handhelds`, v19 of 2026-12-15 on
+  linux-input (patchwork series 1243699, 20 patches, Luke Jones's `hid-asus-ally` reworked into
+  `hid-asus.c`). State `new`; no Reviewed-by, Acked-by or Tested-by (left out on purpose, per the
+  cover letter); LEDs deferred to a later series. It keeps the same split on the RC71L:
+  `KEY_PROG1` (Armoury Crate short, `0x38`), `KEY_F16` (Command Center, `0xA6`), `KEY_F17`/`KEY_F18`
+  (Armoury Crate long press and long release, `0xA7`/`0xA8`).
+- The MCU does not report the buttons beside the screen as press and release. Command Center, the
+  Ally's Guide, arrives as one `0xA6` report per short press (the series calls it "short press &
+  release"); its long press is the MCU's own Ctrl+Alt+Del on the N-KEY keyboard. The MCU's remap
+  protocol (`btn_pair_index`) has pairs for every pad button and M1/M2 but none for the side
+  buttons, so no mapping mode turns them into pad buttons. A driver cannot report a Guide hold the
+  firmware never sends.
+- M1/M2 remap only to existing XInput buttons or to keys (`BTN_PAD_*`, keyboard codes); the X-Box
+  360 report has no L4/R4, so the `KEY_F14`/`KEY_F15` remap stays the only way to keep them
+  distinct.
+
+Blocked: the design's one pad with Guide press and release cannot be reached on the RC71L by
+carrying any existing series. No kernel was built and the Ally was not rebooted. Options for the
+player:
+
+- Carry Benato's v19 in place of OGC's `hid-asus-ally` (the upstream path). Nothing changes for the
+  player on the RC71L: still three devices, still a Guide tap.
+- Read the MCU's long press (Ctrl+Alt+Del from the N-KEY device, timed by the firmware) in
+  opensu-pads as a held Guide: a hold the firmware times, not the button's own press and release.
+- Check whether newer MCU firmware (issue 22) sends `0xA6` on press and `0x00` on release; needs a
+  person pressing the button during a `hidraw` capture on the Ally.
+
+opensu-pads keeps its merge: on the RC71L there is no single device to read.
+
 ## To find
 
-- Whether the MCU can report the side buttons' press and release as gamepad buttons (a mapping
-  mode, as it does for M1 and M2), which the one-device driver needs.
-- The upstream series' state on linux-input and who maintains it.
+- Maintainer review (Jiri Kosina, Benjamin Tissoires) of the v19 series.
