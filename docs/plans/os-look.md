@@ -47,5 +47,13 @@ start menu icon and perhaps a theme.
   its UI, so the login screen was shown as its two layers. The screenshots went to the user for
   their OK. The user turned down the wallpaper; three permissively licensed candidates are being
   shown on the desktop for them to pick from.
+- The look's panel layout pins openSU (`opensu.desktop`) first in the task manager. Shown with
+  three wallpaper candidates on the desktop (2026-12-16, same nested KWin), with a draft app icon
+  standing in for openSU's own (the mark's grid on a dark tile), openSU's shortcut on the desktop
+  and pinned beside the start button's bare mark. Candidates, each at least 2560x1440:
+  Neptune Purple Dark (fizzyizzy05, CC0 since its first commit), Saturnian Profile (NASA/JPL-Caltech/
+  Space Science Institute, edited by Julius Enriquez, public domain, from Budgie's CC0 set) and
+  Leafy (Moon) (fvrests of Rosé Pine; the repository is CC0, its licence added in 2025 after the
+  image).
 - Left for after the OK: `/etc/xdg/kdeglobals` naming the package for new homes, the lock and
   login wallpaper defaults, and an update script that gives carried-over homes the look once.
