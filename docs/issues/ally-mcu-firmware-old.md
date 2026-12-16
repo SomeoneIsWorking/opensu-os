@@ -49,8 +49,9 @@ Windows install. Ways to get there, each with its risk:
 1. Windows 11 on an external USB-C SSD, booted once from the boot menu (Volume Down + Power, then the
    boot device), the Ally on its charger: run `ROGMCUFWUpdateTool_RC71_OneKey_v321.exe` from ASUS's zip
    and let it restart the MCU. The image's disk is not touched. Risk: losing power or killing the tool
-   mid-flash leaves the MCU in its ITE recovery bootloader (fwupd documents that the bootloader is not
-   overwritten), with the pad, buttons and power button unresponsive until a rerun of the tool.
+   mid-flash can leave the MCU without working firmware: the pad, buttons and power button stop answering.
+   The MCU has an ITE recovery bootloader that fwupd's updater leaves in place; whether ASUS's tool can
+   recover from it is not documented.
 2. Wait for fwupd `2027.0` and an ASUS upload to LVFS; then `fwupdmgr update` on the image. No date.
 3. Not taken: ASUS's tool under Wine (it drives the MCU's bootloader through HID), an unreleased fwupd,
    or a payload pulled out of ASUS's executable.
