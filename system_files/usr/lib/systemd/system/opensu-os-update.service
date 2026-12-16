@@ -1,0 +1,11 @@
+[Unit]
+Description=Stage the image's update without a reboot, for openSU's updater
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/opensu-os/update apply
+RuntimeDirectory=opensu-os
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes

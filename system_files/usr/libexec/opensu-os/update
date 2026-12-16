@@ -1,0 +1,35 @@
+#!/bin/sh
+# openSU's updater: `check` asks the image's origin for an update, `apply` stages it (no reboot);
+# each writes its state and bootc's status to /run/opensu-os/update.json, which any user reads.
+set -u
+
+out=/run/opensu-os/update.json
+
+# Writes the state ($1), the error ($2, empty for none) and bootc's status to $out in one rename.
+write() {
+    status=$(bootc status --format=json 2>/dev/null) || status=null
+    jq -n --arg state "$1" --arg error "$2" --arg at "$(date -u +%FT%TZ)" --argjson status "$status" \
+        '{state: $state, error: (if $error == "" then null else $error end), at: $at, status: $status}' \
+        >"$out.tmp" && chmod 0644 "$out.tmp" && mv -f "$out.tmp" "$out"
+}
+
+case "${1:-}" in
+check) busy=checking; set -- upgrade --check ;;
+apply) busy=applying; set -- upgrade ;;
+*)
+    echo "usage: update check|apply" >&2
+    exit 2
+    ;;
+esac
+
+# A check and a staging never run at once; the later one waits.
+exec 9>/run/opensu-os/update.lock
+flock 9
+write "$busy" ""
+if log=$(bootc "$@" 2>&1); then
+    write idle ""
+else
+    code=$?
+    write failed "$(printf '%s\n' "$log" | tail -n 5)"
+    exit "$code"
+fi
