@@ -42,9 +42,12 @@ def jobs_arg(args: argparse.Namespace) -> list[str]:
 
 
 def kernel(args: argparse.Namespace) -> None:
-    # The spec's %install hashes vmlinuz through the kernel's AF_ALG sockets, which SELinux denies a container.
-    run(["podman", "build", "--pull=missing", "--security-opt", "label=disable", *jobs_arg(args), "-t", kernel_image(),
-         "-f", str(KERNEL_DIR / "Containerfile"), str(KERNEL_DIR)])
+    containerfile = ["-f", str(KERNEL_DIR / "Containerfile"), str(KERNEL_DIR)]
+    run(["podman", "build", "--pull=missing", "--target", "fetch", *containerfile])
+    # The spec's %install hashes vmlinuz through AF_ALG sockets, which SELinux denies a labelled container. An
+    # unlabelled one gets no network: pasta cannot read an spc_t container's netns to see it end, so it would outlive it.
+    run(["podman", "build", "--pull=never", "--security-opt", "label=disable", "--network=none", *jobs_arg(args),
+         "-t", kernel_image(), *containerfile])
 
 
 def build(args: argparse.Namespace) -> None:

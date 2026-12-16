@@ -53,6 +53,9 @@ Step 1 (2026-12-15):
   their `kernel-core-7.3.8-ogc4.1.fc45`), and the release is OGC's plus ours: `7.3.8-ogc4.1.opensu1.fc45`. The
   result is an image of RPMs in `/kernel-rpms`, the layout the akmods image had, which the image's
   `Containerfile` takes as `ARG KERNEL`.
+- `tools.image kernel` builds the `fetch` stage (downloads and build dependencies) with SELinux labels on,
+  then the compile from its cache with labels off (AF_ALG in `%install`) and `--network=none`: pasta cannot
+  read an unlabelled container's network namespace and outlived the first build by 17 hours (2026-12-16).
 - xone: the fork's stage installs the kernel's `kernel-devel` from the same image and builds against it.
 - `scx_lavd`: `scx-scheds` and `scx-tools` from Terra, Bazzite's source (Fedora 45 does not ship
   them), installed with Terra's GPG key tracked as `keys/RPM-GPG-KEY-terra45` (identical to the

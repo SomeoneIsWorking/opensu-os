@@ -3,7 +3,7 @@
 # tarball and OGC's patch were checked against Greg Kroah-Hartman's and OGC's signing keys when pinned.
 ARG FEDORA=quay.io/fedora/fedora:45@sha256:882ac35d4e05dc5d04c3430b040ec8b6bdd55c1db59bc6ce6a473e3abb939ad3
 
-FROM ${FEDORA} AS build
+FROM ${FEDORA} AS fetch
 ARG LINUX_TARBALL=https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.xz
 ARG LINUX_SHA256=92e118f37ec9971bb20f91144cc5907fac4af7899f60109681ce2462e0e22eec
 ARG OGC_PATCH=https://github.com/OpenGamingCollective/linux/releases/download/v7.3.8-ogc4/monolithic.patch
@@ -39,6 +39,9 @@ RUN mkdir -p /build/SOURCES /build/SPECS \
     && dnf -y install rpm-build dnf5-plugins \
     && dnf -y builddep /build/SPECS/kernel.spec \
     && dnf clean all
+
+# Built with SELinux labels off and no network (tools.image kernel), from the fetch stage's cache.
+FROM fetch AS build
 COPY config /build/SOURCES/config
 # Parallel compile jobs; empty means every core.
 ARG JOBS=
