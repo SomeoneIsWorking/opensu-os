@@ -11,10 +11,11 @@
   use `rtcwake` on it; a cold boot needs the user's hand. A normal reboot into a staged image needs
   no go while the Ally is idle: openSU's `GET http://127.0.0.1:7311/state` shows no `inGame`,
   `launching`, `remotePlay` or remote guests.
-- While agents test on the Ally, `agents-keep-awake.service`, an enabled user unit in
+- While an agent works on the Ally, `agents-keep-awake.service`, an enabled user unit in
   `~/.config/systemd/user` (a `systemd-inhibit --what=sleep` block, so the screen still dims),
-  keeps it from sleeping across reboots. Agents leave it in place and never start a transient
-  `systemd-run` copy.
+  keeps it from sleeping across reboots. The agent enables it when its work on the Ally starts and
+  disables and removes it when that work ends: the Ally must be able to sleep once agents are done.
+  Never a transient `systemd-run` copy.
 - A proof that opens plasmalogin's greeter with the seat's `SwitchToGreeter` leaves it by
   restarting `plasmalogin` while the Ally is idle, never with `loginctl terminate-session` on the
   greeter's session: plasmalogin keeps a greeter ended that way in its seat, and the next session
