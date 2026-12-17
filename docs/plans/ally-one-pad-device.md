@@ -154,3 +154,12 @@ motion node carry `uaccess` for the seat's user. opensu-pads runs and serves no 
 bundled SDL, run as the seat's user, lists "ASUS ROG Ally Gamepad" with gyro and accelerometer. A
 Guide long press shows openSU's Guide chords, and the player confirmed Guide, the right button, M1,
 M2 and Guide hold + Up repeated for the volume on openSU 0.7.2-251. Still to show: TotK's camera.
+
+## Superseded: the pad is served again (2026-12-17)
+
+The player: with the pad left whole, games read the Ally's raw pad, so they kept getting input
+while the Guide menu was open and never saw the calibration. opensu-pads serves the Ally's pad
+again, as an Xbox pad with a motion node beside it carrying the service pad's unique id
+(openSU plan 337; uinput `UI_SET_UNIQ`, kernel `7.3.8-ogc4.1.opensu3`). The image gives `uaccess`
+to the service pad's motion node ("openSU pad Motion Sensors", phys `opensu/pads/*`); the Ally's
+own pad and motion node stay opensu-pads' alone.
