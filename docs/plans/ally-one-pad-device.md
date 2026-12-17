@@ -100,3 +100,12 @@ devices.
 Motion is in scope too (openSU plan 337, the player's choice of 2026-12-17). The driver presents
 the bmi323's gyro and accelerometer as the pad's motion sensor node, so SDL pairs them, mapped with
 SDL's x, y, z from the chip's x, -z, y.
+
+## No glue, no fallbacks (2026-12-17)
+
+The player: the driver is the one path, with no glue and no fallbacks. That means:
+- No userspace merging, motion bridge or DualShock disguise alongside it. Once it is in, opensu-pads
+  drops its Ally merging entirely, with no code path kept for the old layout.
+- No second source inside the driver. The Guide hold comes from one signal, whichever the
+  firmware check shows is the button's own, never "press/release, else the long-press report".
+- No stopgaps in the meantime.
