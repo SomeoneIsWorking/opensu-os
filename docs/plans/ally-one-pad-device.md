@@ -96,3 +96,7 @@ the hid-asus Ally series as it lands), kept in the kernel fork until it is accep
 pad and the extra buttons into one input device, and reports the left button's hold (from newer
 firmware's press/release, or the chip's long-press report). Once it is in, opensu-pads stops merging
 devices.
+
+Motion is in scope too (openSU plan 337, the player's choice of 2026-12-17). The driver presents
+the bmi323's gyro and accelerometer as the pad's motion sensor node, so SDL pairs them, mapped with
+SDL's x, y, z from the chip's x, -z, y.
