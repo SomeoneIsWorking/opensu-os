@@ -1,7 +1,7 @@
 ---
 id: 25
 title: The Ally's controls as one kernel device
-status: in-progress
+status: done
 created: 2026-12-16
 updated: 2026-12-17
 ---
@@ -148,4 +148,9 @@ id, motion at 200 reports a second, SDL 3.4.22 and TotK's bundled SDL 3.4.18 lis
 and accelerometer, rumble plays, Guide and the right button reach the pad. M1, M2 and the long press
 reach it once nothing grabs the N-KEY keyboard (shown with opensu-pads stopped).
 
-Still to show on the image: the same as the seat's user, Guide's long press in openSU, and TotK.
+Shown on the image (2026-12-17, image `4701ff3c`, kernel `7.3.8-ogc4.1.opensu2`, booted on the Ally
+by a normal reboot): `asus_ally_pad` loads and binds the pad, xpad leaves it, and the pad and its
+motion node carry `uaccess` for the seat's user. opensu-pads runs and serves no pad for it. TotK's
+bundled SDL, run as the seat's user, lists "ASUS ROG Ally Gamepad" with gyro and accelerometer. A
+Guide long press shows openSU's Guide chords, and the player confirmed Guide, the right button, M1,
+M2 and Guide hold + Up repeated for the volume on openSU 0.7.2-251. Still to show: TotK's camera.
