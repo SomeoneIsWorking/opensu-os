@@ -1,9 +1,9 @@
 ---
 id: 25
 title: The Ally's controls as one kernel device
-status: blocked
+status: in-progress
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 
 # The Ally's controls as one kernel device
@@ -109,3 +109,43 @@ The player: the driver is the one path, with no glue and no fallbacks. That mean
 - No second source inside the driver. The Guide hold comes from one signal, whichever the
   firmware check shows is the button's own, never "press/release, else the long-press report".
 - No stopgaps in the meantime.
+
+## Firmware 321's reports (2026-12-17, the player pressing the buttons)
+
+Captured from the N-KEY's hidraw nodes on the Ally (MCU firmware 321, issue 22):
+- Guide (left button), short press: `5a a6`, then `5a 00` 1 ms later. A tap, whatever the press's
+  length: no press or release of its own.
+- Guide held past the chip's threshold: the N-KEY keyboard taps Ctrl+Alt+Del once, at the
+  threshold, and sends nothing on release. That is the long press's only signal.
+- Right button: `5a 38` per tap. Held, it repeats `5a 38` and sends `5a a8` when let go.
+- M1 and M2: keys on the N-KEY keyboard once hid-asus-ally maps them (`F14`, `F15`).
+
+So the chip never says Guide is still held. The driver's one signal for the hold is the long press,
+reported as its own key.
+
+## Built (2026-12-17)
+
+`drivers/input/joystick/asus-ally-pad.c` in SomeoneIsWorking/linux, branch `opensu-7.3.8-ogc4`
+(aa335d3d), with small hooks in xpad and hid-asus-ally. The image pins both fork commits as one
+compare diff and builds it as `CONFIG_JOYSTICK_ASUS_ALLY_PAD=m` (kernel `7.3.8-ogc4.1.opensu2`).
+- One USB driver for the RC71L's pad on its fixed port (045e:028e, DMI board RC71L), which xpad
+  leaves to it: "ASUS ROG Ally Gamepad", the pad's own layout, rumble, and the Ally's id 0b05:1abe.
+- Guide is `BTN_MODE` and the right button `KEY_PROG1`, each a press and release per tap, from the
+  configuration interface's reports, which hid-asus-ally hands over. It no longer makes its
+  "ASUS ROG Ally Config" device.
+- The Guide long press is `KEY_PROG2`, one tap at the chip's threshold, from the N-KEY keyboard's
+  Ctrl+Alt+Del, which the driver's input filter takes off the keyboard.
+- M1 and M2 are `BTN_GRIPR` and `BTN_GRIPL`, from the same filter on `F14` and `F15`.
+- Motion: "ASUS ROG Ally Gamepad Motion Sensors" (`INPUT_PROP_ACCELEROMETER`, the pad's unique id),
+  the bmi323 read through IIO at 200 Hz while the node is open, SDL's x, y, z as the chip's x, -z, y.
+- The image gives the motion node `uaccess`. openSU (821f9ea2f) leaves the pad whole to every
+  program: opensu-pads serves no virtual pad for it, and its Ally merging is gone.
+- Caveat: a program that grabs the N-KEY keyboard (`EVIOCGRAB`) bypasses the filter, so M1, M2 and
+  the long press go to it instead.
+
+Shown with the modules loaded by hand on the Ally: one pad and its motion node with the same unique
+id, motion at 200 reports a second, SDL 3.4.22 and TotK's bundled SDL 3.4.18 list the pad with gyro
+and accelerometer, rumble plays, Guide and the right button reach the pad. M1, M2 and the long press
+reach it once nothing grabs the N-KEY keyboard (shown with opensu-pads stopped).
+
+Still to show on the image: the same as the seat's user, Guide's long press in openSU, and TotK.

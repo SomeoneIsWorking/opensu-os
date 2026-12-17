@@ -12,11 +12,12 @@ ARG OGC_PATCH_SHA256=7b95158498080b63b3b45add191b65bdeb492bfe41338da23182362a80b
 ARG OGC_PACKAGING=https://raw.githubusercontent.com/OpenGamingCollective/kernel-packages/53cfe7da9f441d9c19111296b7e801ed81687827/fedora
 ARG OGC_SPEC_SHA256=6bfad302c07f2843b36c8c345e0e48c95d88801021baea232ae436e3dd762037
 ARG OGC_LOGROTATE_SHA256=afb52ae8c2f82c8c7a1f6d7eed6cff3473ab0eef4a599dbd4b9585692851eb5e
-# SomeoneIsWorking/linux, branch opensu-7.3.8-ogc4: v7.3.8-ogc4 plus the Ally's MCU power-on at boot (RC71L).
-ARG FORK_PATCH=https://github.com/SomeoneIsWorking/linux/commit/a4d10149917f3fd521a96c4b8f7b66e7cd4359f7.diff
-ARG FORK_PATCH_SHA256=0c4eb88bad71213ebbad6c98b849433dd7a6fa815bc9e1f3304624f9665cc95e
-# OGC's version and build number, then ours; the kernel is 7.3.8-ogc4.1.opensu1.fc45.x86_64.
-ARG RELEASE_BUILD=1.opensu1
+# SomeoneIsWorking/linux, branch opensu-7.3.8-ogc4: v7.3.8-ogc4 (5b69c3c4) plus the Ally's MCU power-on at boot
+# and its one-pad driver, asus-ally-pad (RC71L), as one diff.
+ARG FORK_PATCH=https://github.com/SomeoneIsWorking/linux/compare/5b69c3c42c6cecc17333bb0dba31415a24838c3b...aa335d3dd70c00bbc77a99fe92baa23e32cd680a.diff
+ARG FORK_PATCH_SHA256=f65f4d2266ccd1a5a792eb13ba4e08c2daa19c58c0f81f35370e389d68b83951
+# OGC's version and build number, then ours; the kernel is 7.3.8-ogc4.1.opensu2.fc45.x86_64.
+ARG RELEASE_BUILD=1.opensu2
 
 RUN mkdir -p /build/SOURCES /build/SPECS \
     && curl -fsSL -o /build/SOURCES/linux-7.3.8.tar.xz "${LINUX_TARBALL}" \

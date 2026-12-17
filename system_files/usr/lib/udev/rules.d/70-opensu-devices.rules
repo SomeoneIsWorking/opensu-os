@@ -1,5 +1,7 @@
-# What openSU drives as the seat's user: the stick ring lights, the virtual DualShock 4 (uhid)
-# and a DolphinBar's Wii Remote slots (hidraw of 057e:0306).
+# What openSU drives as the seat's user: the stick ring lights, the virtual DualShock 4 (uhid),
+# a DolphinBar's Wii Remote slots (hidraw of 057e:0306), and the ROG Ally's motion node, which
+# games read with its pad (asus-ally-pad; motion nodes get no uaccess of their own).
 ACTION=="add|change", SUBSYSTEM=="leds", KERNEL=="*:rgb:joystick_rings", RUN+="/usr/bin/chmod 0666 /sys%p/brightness /sys%p/multi_intensity"
 KERNEL=="uhid", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uhid"
 ACTION!="remove", KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="0306", TAG+="uaccess"
+ACTION!="remove", SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="ASUS ROG Ally Gamepad Motion Sensors", TAG+="uaccess"

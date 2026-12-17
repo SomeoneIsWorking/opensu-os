@@ -1,7 +1,7 @@
 # openSU OS: Fedora Kinoite with what openSU needs from the system.
 ARG BASE=quay.io/fedora/fedora-kinoite:45@sha256:e06191b68f297de23bd051791a3ade419fc29ee69f36e539d9debf75d2f02bdc
 # OGC's kernel (Bazzite's) with the fork's fixes, RPMs built by kernel/Containerfile (`tools.image kernel`).
-ARG KERNEL=localhost/opensu-os-kernel:7.3.8-ogc4.1.opensu1
+ARG KERNEL=localhost/opensu-os-kernel:7.3.8-ogc4.1.opensu2
 
 FROM ${KERNEL} AS kernel
 
