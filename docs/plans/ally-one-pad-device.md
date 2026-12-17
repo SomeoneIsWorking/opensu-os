@@ -126,7 +126,7 @@ reported as its own key.
 ## Built (2026-12-17)
 
 `drivers/input/joystick/asus-ally-pad.c` in SomeoneIsWorking/linux, branch `opensu-7.3.8-ogc4`
-(aa335d3d), with small hooks in xpad and hid-asus-ally. The image pins both fork commits as one
+(aa335d3d and its Kconfig fix 8af689c), with small hooks in xpad and hid-asus-ally. The image pins both fork commits as one
 compare diff and builds it as `CONFIG_JOYSTICK_ASUS_ALLY_PAD=m` (kernel `7.3.8-ogc4.1.opensu2`).
 - One USB driver for the RC71L's pad on its fixed port (045e:028e, DMI board RC71L), which xpad
   leaves to it: "ASUS ROG Ally Gamepad", the pad's own layout, rumble, and the Ally's id 0b05:1abe.

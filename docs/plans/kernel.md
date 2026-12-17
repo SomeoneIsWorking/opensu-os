@@ -47,8 +47,8 @@ Step 1 (2026-12-15):
   run by `tools.image kernel`, builds OGC's Fedora spec (`OpenGamingCollective/kernel-packages` at
   `v7.3.8-ogc4`, commit `53cfe7da`) in a Fedora 45 container pinned by digest, from kernel.org's
   `linux-7.3.8.tar.xz`, OGC's `monolithic.patch` for `v7.3.8-ogc4`, then the commits of the player's fork
-  `SomeoneIsWorking/linux` (branch `opensu-7.3.8-ogc4`, pinned as one compare diff from `v7.3.8-ogc4` to `aa335d3`:
-  `a4d1014`, the Ally's MCU power-on at boot matching `RC71L`, and `aa335d3`, the Ally's one-pad driver of plan 25). Every download is pinned by sha256; the tarball and OGC's patch were checked against
+  `SomeoneIsWorking/linux` (branch `opensu-7.3.8-ogc4`, pinned as one compare diff from `v7.3.8-ogc4` to `8af689c`:
+  `a4d1014`, the Ally's MCU power-on at boot matching `RC71L`, and `aa335d3` with `8af689c`, the Ally's one-pad driver of plan 25). Every download is pinned by sha256; the tarball and OGC's patch were checked against
   Greg Kroah-Hartman's and OGC's signing keys when pinned. The config is OGC's shipped one (`kernel/config`, from
   their `kernel-core-7.3.8-ogc4.1.fc45`), and the release is OGC's plus ours: `7.3.8-ogc4.1.opensu2.fc45`. The
   result is an image of RPMs in `/kernel-rpms`, the layout the akmods image had, which the image's

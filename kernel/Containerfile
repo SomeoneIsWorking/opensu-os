@@ -14,8 +14,8 @@ ARG OGC_SPEC_SHA256=6bfad302c07f2843b36c8c345e0e48c95d88801021baea232ae436e3dd76
 ARG OGC_LOGROTATE_SHA256=afb52ae8c2f82c8c7a1f6d7eed6cff3473ab0eef4a599dbd4b9585692851eb5e
 # SomeoneIsWorking/linux, branch opensu-7.3.8-ogc4: v7.3.8-ogc4 (5b69c3c4) plus the Ally's MCU power-on at boot
 # and its one-pad driver, asus-ally-pad (RC71L), as one diff.
-ARG FORK_PATCH=https://github.com/SomeoneIsWorking/linux/compare/5b69c3c42c6cecc17333bb0dba31415a24838c3b...aa335d3dd70c00bbc77a99fe92baa23e32cd680a.diff
-ARG FORK_PATCH_SHA256=f65f4d2266ccd1a5a792eb13ba4e08c2daa19c58c0f81f35370e389d68b83951
+ARG FORK_PATCH=https://github.com/SomeoneIsWorking/linux/compare/5b69c3c42c6cecc17333bb0dba31415a24838c3b...8af689c242300237b33f29af639882e81d5f82c2.diff
+ARG FORK_PATCH_SHA256=259e68ec456ed187aff05ed28c3112238cd07985762608f057d3f986cb82dc64
 # OGC's version and build number, then ours; the kernel is 7.3.8-ogc4.1.opensu2.fc45.x86_64.
 ARG RELEASE_BUILD=1.opensu2
 
