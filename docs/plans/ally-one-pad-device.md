@@ -163,3 +163,11 @@ again, as an Xbox pad with a motion node beside it carrying the service pad's un
 (openSU plan 337; uinput `UI_SET_UNIQ`, kernel `7.3.8-ogc4.1.opensu3`). The image gives `uaccess`
 to the service pad's motion node ("openSU pad Motion Sensors", phys `opensu/pads/*`); the Ally's
 own pad and motion node stay opensu-pads' alone.
+
+Shown on the image (2026-12-17, image `18ee7e8d`, kernel `7.3.8-ogc4.1.opensu3`, openSU
+`0.7.2-263-g0fb25506c`): `opensu-pads` serves the Ally's pad as `openSU pad` and `openSU pad
+Motion Sensors`, both with phys and uniq `opensu/pads/event6`; the seat's user is refused the
+real pad node. SDL as the seat's user lists one joystick, the openSU pad, with gyro and
+accelerometer (live accelerometer about 10.3 m/s² at rest and small gyro noise, both zero while the
+Guide menu is open). The raw pad's resting offsets (-2816, -513, 2816, -1) come out as zero on the
+service pad, the calibration copied to its new key applied.
