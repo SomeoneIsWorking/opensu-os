@@ -13,11 +13,12 @@ ARG OGC_PACKAGING=https://raw.githubusercontent.com/OpenGamingCollective/kernel-
 ARG OGC_SPEC_SHA256=6bfad302c07f2843b36c8c345e0e48c95d88801021baea232ae436e3dd762037
 ARG OGC_LOGROTATE_SHA256=afb52ae8c2f82c8c7a1f6d7eed6cff3473ab0eef4a599dbd4b9585692851eb5e
 # SomeoneIsWorking/linux, branch opensu-7.3.8-ogc4: v7.3.8-ogc4 (5b69c3c4) plus the Ally's MCU power-on at boot
-# its one-pad driver, asus-ally-pad (RC71L), and uinput UI_SET_UNIQ, as one diff.
-ARG FORK_PATCH=https://github.com/SomeoneIsWorking/linux/compare/5b69c3c42c6cecc17333bb0dba31415a24838c3b...595bbc0b3ad517548fa2721f5bc809ebd920e9ee.diff
-ARG FORK_PATCH_SHA256=4ca0ea259610cd1fcdd7cb833933b4c3d693f2abc458b56c7f5a6edef7d63121
-# OGC's version and build number, then ours; the kernel is 7.3.8-ogc4.1.opensu3.fc45.x86_64.
-ARG RELEASE_BUILD=1.opensu3
+# its one-pad driver, asus-ally-pad (RC71L), uinput UI_SET_UNIQ, and hid-nintendo's full-length
+# reports with neutral rumble and stick calibration read from the start of its block, as one diff.
+ARG FORK_PATCH=https://github.com/SomeoneIsWorking/linux/compare/5b69c3c42c6cecc17333bb0dba31415a24838c3b...707425c64bea892084203a55eb24aaed6661456c.diff
+ARG FORK_PATCH_SHA256=7b643f5cbc9c01675ca74a52a7e6a621e73b60ca95f781fd2eacf285a78884f4
+# OGC's version and build number, then ours; the kernel is 7.3.8-ogc4.1.opensu5.fc45.x86_64.
+ARG RELEASE_BUILD=1.opensu5
 
 RUN mkdir -p /build/SOURCES /build/SPECS \
     && curl -fsSL -o /build/SOURCES/linux-7.3.8.tar.xz "${LINUX_TARBALL}" \

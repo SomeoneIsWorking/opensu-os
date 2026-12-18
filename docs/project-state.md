@@ -1,6 +1,6 @@
 # State
 
-Current focus: G006 for G001. The image with its own kernel (7.3.8-ogc4.1.opensu3, with the Ally's one-pad driver and uinput's UI_SET_UNIQ) runs on the Ally since 2026-12-17, with the pad driver bound at a cold boot. Next: the speaker correction shown on the device (headphones), openSU's keyboard typed by touch, and the CachyOS comparison (kernel step 3).
+Current focus: G006 for G001. The image with its own kernel (7.3.8-ogc4.1.opensu3, with the Ally's one-pad driver and uinput's UI_SET_UNIQ; opensu5, adding hid-nintendo's fixes for the player's Pro Controller and Joy-Cons, is built next) runs on the Ally since 2026-12-17, with the pad driver bound at a cold boot. Next: the speaker correction shown on the device (headphones), openSU's keyboard typed by touch, and the CachyOS comparison (kernel step 3).
 
 | Capability | State | Evidence |
 | --- | --- | --- |
