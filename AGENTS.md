@@ -20,3 +20,6 @@
   restarting `plasmalogin` while the Ally is idle, never with `loginctl terminate-session` on the
   greeter's session: plasmalogin keeps a greeter ended that way in its seat, and the next session
   end then gets no relogin and a black screen (issue 24).
+- The repository is public since 2026-12-18 at the user's word, after a clean go-public audit; its
+  libfprint fork (`vendor/libfprint`) is public with it so a recursive clone works. Run the
+  go-public audit before a commit that could carry private data.
