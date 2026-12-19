@@ -43,5 +43,7 @@ we need display-name.txt, you can make it a const".
 
 ## Not goals
 
-- Shipping Steam, Lutris or other launchers in the image; the player may install them.
+- Shipping Lutris or other launchers in the image; the player may install them. Steam may ship
+  (the user, 2026-12-19, Ally: not opposed), though fumarole is the user's preferred way to play
+  Steam games.
 - openSU inside the image.
