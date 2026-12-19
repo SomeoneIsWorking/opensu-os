@@ -8,14 +8,16 @@ FROM ${KERNEL} AS kernel
 # The player's xone fork, built for the kernel.
 FROM ${BASE} AS xone
 RUN --mount=type=bind,from=kernel,src=/kernel-rpms,dst=/tmp/kernel-rpms \
-    dnf -y install /tmp/kernel-rpms/kernel-devel-[0-9]*.rpm gcc make && dnf clean all
+    --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    dnf -y --setopt=keepcache=True install /tmp/kernel-rpms/kernel-devel-[0-9]*.rpm gcc make
 COPY vendor/xone /src/xone
 RUN make -C "/usr/src/kernels/$(ls /usr/src/kernels)" M=/src/xone modules \
     && mkdir /out && cp /src/xone/*.ko /out/
 
 # The Xbox Wireless Dongles' firmware, from Microsoft's driver packages, by the fork's own script (it checks each by hash).
 FROM ${BASE} AS dongle-firmware
-RUN dnf -y install cabextract && dnf clean all
+RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    dnf -y --setopt=keepcache=True install cabextract
 COPY vendor/xone/install/firmware.sh /tmp/firmware.sh
 WORKDIR /tmp/firmware
 RUN /tmp/firmware.sh --skip-disclaimer
@@ -24,11 +26,12 @@ RUN /tmp/firmware.sh --skip-disclaimer
 FROM ${BASE} AS libfprint
 ARG LIBFPRINT_SRPM=https://kojipkgs.fedoraproject.org/packages/libfprint/1.94.100/1.fc45/src/libfprint-1.94.100-1.fc45.src.rpm
 ARG LIBFPRINT_SRPM_SHA256=0cabe2506ed45c8b2b60f68497916a5dec8d5ec18beecad4fc608bc6b330cec7
-RUN curl -fsSL -o /tmp/libfprint.src.rpm "${LIBFPRINT_SRPM}" \
+RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    curl -fsSL -o /tmp/libfprint.src.rpm "${LIBFPRINT_SRPM}" \
     && echo "${LIBFPRINT_SRPM_SHA256}  /tmp/libfprint.src.rpm" | sha256sum -c \
-    && dnf -y install rpm-build git-core \
+    && dnf -y --setopt=keepcache=True install rpm-build git-core \
     && rpm -i --define "_topdir /build" /tmp/libfprint.src.rpm \
-    && dnf -y builddep /build/SPECS/libfprint.spec && dnf clean all
+    && dnf -y --setopt=keepcache=True builddep /build/SPECS/libfprint.spec
 COPY vendor/libfprint /src/libfprint-v1.94.100
 RUN tar -czf /build/SOURCES/libfprint-v1.94.100.tar.gz --exclude=.git -C /src libfprint-v1.94.100 \
     && rpmbuild -bb --define "_topdir /build" --define "dist .fc45.opensu" /build/SPECS/libfprint.spec \
@@ -37,12 +40,15 @@ RUN tar -czf /build/SOURCES/libfprint-v1.94.100.tar.gz --exclude=.git -C /src li
 # openSU's on-screen keyboard as KWin's input method, and its pad service with the service's unit and
 # udev rule, built from openSU pinned by revision with the lucent and gpu2d revisions openSU pins.
 FROM ${BASE} AS input-method
-RUN dnf -y install clang cmake ninja-build pkgconf-pkg-config git-core glslc \
+RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    dnf -y --setopt=keepcache=True install clang cmake ninja-build pkgconf-pkg-config git-core glslc ccache \
         harfbuzz-devel libpng-devel fontconfig-devel libX11-devel \
         json-devel fmt-devel libxkbcommon-devel wayland-devel wayland-protocols-devel systemd-devel \
-    && dnf -y builddep SDL3 SDL3_ttf SDL3_image \
-    && dnf clean all
-COPY vendor/opensu /src/opensu
+    && dnf -y --setopt=keepcache=True builddep SDL3 SDL3_ttf SDL3_image
+# Only the pins and the third-party build first, so an openSU bump keeps the fetched pins and the SDL build.
+COPY vendor/opensu/tools/check/pins.py /src/opensu/tools/check/pins.py
+COPY vendor/opensu/cmake/ThirdParty.cmake /src/opensu/cmake/ThirdParty.cmake
+COPY vendor/opensu/cmake/thirdparty /src/opensu/cmake/thirdparty
 RUN for pin in LUCENT GPU2D; do \
         set -- $(python3 -I -c "import sys; sys.path.insert(0, '/src/opensu/tools/check'); import pins; p = pins.${pin}; print(p.name, p.url, p.commit)") \
         && git init -q "/src/$1" && git -C "/src/$1" fetch -q --depth 1 "$2" "$3" \
@@ -55,8 +61,13 @@ RUN cmake -S /src/opensu/cmake/thirdparty -B /sdl-build -G Ninja -DCMAKE_BUILD_T
         -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
     && cmake --build /sdl-build -j "${JOBS:-$(nproc)}" \
     && cmake --install /sdl-build
-RUN cmake -S /src/opensu -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOPENSU_PRODUCT=os \
+COPY vendor/opensu /src/opensu
+# ccache in a cache mount: an openSU bump recompiles only the files it changed.
+RUN --mount=type=cache,target=/ccache \
+    export CCACHE_DIR=/ccache CCACHE_MAXSIZE=5G \
+    && cmake -S /src/opensu -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOPENSU_PRODUCT=os \
         -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_INSTALL_PREFIX=/usr \
+        -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
         -DCMAKE_PREFIX_PATH=/thirdparty -DLUCENT_ROOT=/src/lucent -DGPU2D_ROOT=/src/gpu2d \
         -DLUCENT_BUILD_TESTS=OFF -DGPU2D_BUILD_TESTS=OFF \
     && grep -q 'CMAKE_CXX_COMPILER_ID "Clang"' /build/CMakeFiles/*/CMakeCXXCompiler.cmake \
@@ -73,45 +84,47 @@ RUN python3 /src/generate.py --theme /src/theme.json --wallpapers /src/wallpaper
         --breeze-dark /usr/share/color-schemes/BreezeDark.colors --out /out
 
 FROM ${BASE}
-# The kernel replaces Fedora's; rpm-ostree's kernel-install hook writes its initramfs.
-RUN --mount=type=bind,from=kernel,src=/kernel-rpms,dst=/tmp/kernel-rpms \
-    rpm -e --nodeps kernel kernel-core kernel-modules kernel-modules-core kernel-modules-extra \
-    && rm -rf /usr/lib/modules \
-    && dnf -y install /tmp/kernel-rpms/kernel-[0-9]*.rpm /tmp/kernel-rpms/kernel-core-*.rpm \
-        /tmp/kernel-rpms/kernel-modules-*.rpm \
-    && dnf clean all
-# The fork's libfprint in place of Fedora's; sign-in, the lock screen and polkit take a fingerprint.
-RUN --mount=type=bind,from=libfprint,src=/out,dst=/tmp/libfprint-rpms \
-    dnf -y install /tmp/libfprint-rpms/libfprint-1.94.100-*.rpm \
-    && authselect enable-feature with-fingerprint \
-    && dnf clean all
 # sched_ext schedulers and their loader from Terra, Bazzite's source, checked against Terra's key.
 COPY keys/RPM-GPG-KEY-terra45 /tmp/RPM-GPG-KEY-terra45
-RUN dnf -y install \
+RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    dnf -y --setopt=keepcache=True install \
         --repofrompath 'terra,https://repos.fyralabs.com/terra$releasever' \
         --setopt=terra.gpgcheck=1 --setopt=terra.gpgkey=file:///tmp/RPM-GPG-KEY-terra45 \
         scx-scheds scx-tools \
-    && dnf clean all && rm /tmp/RPM-GPG-KEY-terra45
+    && rm /tmp/RPM-GPG-KEY-terra45
 # RPM Fusion: the full FFmpeg and x264 openSU encodes with, and Mesa's H.264/HEVC VA-API driver.
 # Gamescope's libraries for openSU's own Gamescope build; distrobox for building it.
-RUN dnf -y install \
+RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    dnf -y --setopt=keepcache=True install \
         "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
         "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm" \
-    && dnf -y swap ffmpeg-free ffmpeg --allowerasing \
-    && dnf -y install mesa-va-drivers-freeworld x264-libs \
-        wlroots libliftoff libseat xcb-util-errors luajit distrobox \
-    && dnf clean all
+    && dnf -y --setopt=keepcache=True swap ffmpeg-free ffmpeg --allowerasing \
+    && dnf -y --setopt=keepcache=True install mesa-va-drivers-freeworld x264-libs \
+        wlroots libliftoff libseat xcb-util-errors luajit distrobox
 # 32-bit libraries for 32-bit games and Steam's 32-bit reaper: the x86-32 half of what Steam's
 # RPM Fusion package requires, without Steam.
-RUN dnf -y install --setopt=install_weak_deps=False \
+RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    dnf -y --setopt=keepcache=True install --setopt=install_weak_deps=False \
         'glibc(x86-32)' 'libstdc++(x86-32)' 'libgcc(x86-32)' 'libatomic(x86-32)' 'libnsl(x86-32)' \
         'mesa-dri-drivers(x86-32)' 'mesa-vulkan-drivers(x86-32)' 'mesa-libGL(x86-32)' \
         'mesa-libEGL(x86-32)' 'libglvnd-glx(x86-32)' 'vulkan-loader(x86-32)' 'libdrm(x86-32)' \
         'libva(x86-32)' 'libvdpau(x86-32)' 'SDL3(x86-32)' 'openal-soft(x86-32)' \
         'pipewire-libs(x86-32)' 'pulseaudio-libs(x86-32)' 'NetworkManager-libnm(x86-32)' \
         'nss(x86-32)' 'fontconfig(x86-32)' 'bzip2-libs(x86-32)' 'libICE(x86-32)' \
-        'libXext(x86-32)' 'libXinerama(x86-32)' 'libXtst(x86-32)' \
-    && dnf clean all
+        'libXext(x86-32)' 'libXinerama(x86-32)' 'libXtst(x86-32)'
+# The fork's libfprint in place of Fedora's; sign-in, the lock screen and polkit take a fingerprint.
+RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    --mount=type=bind,from=libfprint,src=/out,dst=/tmp/libfprint-rpms \
+    dnf -y --setopt=keepcache=True install /tmp/libfprint-rpms/libfprint-1.94.100-*.rpm \
+    && authselect enable-feature with-fingerprint
+# The kernel replaces Fedora's; rpm-ostree's kernel-install hook writes its initramfs. Last of the packages,
+# since it changes most often: a kernel bump reinstalls only this layer.
+RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    --mount=type=bind,from=kernel,src=/kernel-rpms,dst=/tmp/kernel-rpms \
+    rpm -e --nodeps kernel kernel-core kernel-modules kernel-modules-core kernel-modules-extra \
+    && rm -rf /usr/lib/modules \
+    && dnf -y --setopt=keepcache=True install /tmp/kernel-rpms/kernel-[0-9]*.rpm \
+        /tmp/kernel-rpms/kernel-core-*.rpm /tmp/kernel-rpms/kernel-modules-*.rpm
 COPY --from=xone /out/ /usr/lib/modules/xone-staging/
 COPY --from=input-method /out/ /
 COPY --from=dongle-firmware /usr/lib/firmware/xone_dongle_*.bin /usr/lib/firmware/
