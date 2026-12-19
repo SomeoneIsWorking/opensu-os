@@ -16,3 +16,6 @@ On the Ally (image 18ee7e8d) every Steam game closed within a second of starting
 (Undertale's Linux build, for one) need 32-bit glibc, Mesa and Vulkan from the host as well.
 
 Fix: the image carries the 32-bit libraries Steam's Fedora package needs, without Steam itself.
+
+The Containerfile installs that x86-32 set (glibc, libstdc++, Mesa GL/EGL/Vulkan, Vulkan loader,
+SDL3, audio and the X libraries Steam names); checked to resolve on the base image. Not yet built.

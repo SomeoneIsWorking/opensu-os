@@ -101,6 +101,17 @@ RUN dnf -y install \
     && dnf -y install mesa-va-drivers-freeworld x264-libs \
         wlroots libliftoff libseat xcb-util-errors luajit distrobox \
     && dnf clean all
+# 32-bit libraries for 32-bit games and Steam's 32-bit reaper: the x86-32 half of what Steam's
+# RPM Fusion package requires, without Steam.
+RUN dnf -y install --setopt=install_weak_deps=False \
+        'glibc(x86-32)' 'libstdc++(x86-32)' 'libgcc(x86-32)' 'libatomic(x86-32)' 'libnsl(x86-32)' \
+        'mesa-dri-drivers(x86-32)' 'mesa-vulkan-drivers(x86-32)' 'mesa-libGL(x86-32)' \
+        'mesa-libEGL(x86-32)' 'libglvnd-glx(x86-32)' 'vulkan-loader(x86-32)' 'libdrm(x86-32)' \
+        'libva(x86-32)' 'libvdpau(x86-32)' 'SDL3(x86-32)' 'openal-soft(x86-32)' \
+        'pipewire-libs(x86-32)' 'pulseaudio-libs(x86-32)' 'NetworkManager-libnm(x86-32)' \
+        'nss(x86-32)' 'fontconfig(x86-32)' 'bzip2-libs(x86-32)' 'libICE(x86-32)' \
+        'libXext(x86-32)' 'libXinerama(x86-32)' 'libXtst(x86-32)' \
+    && dnf clean all
 COPY --from=xone /out/ /usr/lib/modules/xone-staging/
 COPY --from=input-method /out/ /
 COPY --from=dongle-firmware /usr/lib/firmware/xone_dongle_*.bin /usr/lib/firmware/
