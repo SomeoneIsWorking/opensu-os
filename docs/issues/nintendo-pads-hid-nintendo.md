@@ -1,7 +1,7 @@
 ---
 id: 28
 title: Nintendo-protocol pads fail or read wrong under hid-nintendo
-status: fixed
+status: resolved
 created: 2026-12-18
 ---
 

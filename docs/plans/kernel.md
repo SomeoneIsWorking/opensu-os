@@ -58,6 +58,11 @@ Step 1 (2026-12-15):
   compile start no pasta: one outlived the first build by 17 hours (2026-12-16). A pasta outliving a
   networked `podman run --rm` was seen twice more that day, labelled and not, and not reproduced on a
   clean retry of the same command.
+- Rebuild cost (2026-12-19): the spec's build dependencies install in their own `deps` stage, from the spec
+  alone, with dnf's downloads in a cache mount; the tarball and OGC's patch are one layer, the fork's patch
+  and release another, so a fork or release bump downloads only the diff. The compile runs through ccache
+  in a cache mount (`CCACHE_BASEDIR=/build`, no directory hash), so a bump recompiles only what the patch
+  touches.
 - xone: the fork's stage installs the kernel's `kernel-devel` from the same image and builds against it.
 - `scx_lavd`: `scx-scheds` and `scx-tools` from Terra, Bazzite's source (Fedora 45 does not ship
   them), installed with Terra's GPG key tracked as `keys/RPM-GPG-KEY-terra45` (identical to the

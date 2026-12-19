@@ -1,7 +1,7 @@
 ---
 id: 2
 title: Bazzite's greenboot undid the rollback and booted the image again
-status: fixed
+status: resolved
 created: 2026-12-11
 updated: 2026-12-11
 ---

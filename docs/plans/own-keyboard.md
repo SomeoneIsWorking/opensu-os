@@ -1,7 +1,7 @@
 ---
 id: 12
 title: Our own on-screen keyboard for the OS
-status: in progress
+status: in-progress
 created: 2026-12-15
 ---
 

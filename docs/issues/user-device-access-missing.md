@@ -1,7 +1,7 @@
 ---
 id: 13
 title: openSU cannot write the Ally's stick lights, uhid or a DolphinBar as the user
-status: fixed
+status: resolved
 created: 2026-12-15
 updated: 2026-12-15
 ---

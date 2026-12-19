@@ -2,16 +2,44 @@
 # kernel.org's tarball, OGC's release patch, then the fork's commits. Every download is pinned by hash; the
 # tarball and OGC's patch were checked against Greg Kroah-Hartman's and OGC's signing keys when pinned.
 ARG FEDORA=quay.io/fedora/fedora:45@sha256:882ac35d4e05dc5d04c3430b040ec8b6bdd55c1db59bc6ce6a473e3abb939ad3
+# OpenGamingCollective/kernel-packages at v7.3.8-ogc4.
+ARG OGC_PACKAGING=https://raw.githubusercontent.com/OpenGamingCollective/kernel-packages/53cfe7da9f441d9c19111296b7e801ed81687827/fedora
+ARG OGC_SPEC_SHA256=6bfad302c07f2843b36c8c345e0e48c95d88801021baea232ae436e3dd762037
 
-FROM ${FEDORA} AS fetch
+# The build's packages, from the spec alone: a source or release bump reuses this layer, and dnf's downloads
+# stay in a cache mount for the next spec.
+FROM ${FEDORA} AS deps
+ARG OGC_PACKAGING
+ARG OGC_SPEC_SHA256
+RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    mkdir -p /deps \
+    && curl -fsSL -o /deps/kernel.spec.in "${OGC_PACKAGING}/kernel.spec" \
+    && printf '%s  %s\n' "${OGC_SPEC_SHA256}" /deps/kernel.spec.in | sha256sum -c \
+    && sed -i \
+        -e 's/@@BASEKVER@@/7.3/' -e 's/@@STABLEKVER@@/8/' -e 's/@@RCVER@@/none/' -e 's/@@OGCVER@@/4/' \
+        /deps/kernel.spec.in \
+    && sed 's/@@BUILDNUM@@/1/' /deps/kernel.spec.in > /deps/builddep.spec \
+    && dnf -y --setopt=keepcache=True install rpm-build dnf5-plugins ccache \
+    && dnf -y --setopt=keepcache=True builddep /deps/builddep.spec
+
+FROM deps AS fetch
 ARG LINUX_TARBALL=https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.xz
 ARG LINUX_SHA256=92e118f37ec9971bb20f91144cc5907fac4af7899f60109681ce2462e0e22eec
 ARG OGC_PATCH=https://github.com/OpenGamingCollective/linux/releases/download/v7.3.8-ogc4/monolithic.patch
 ARG OGC_PATCH_SHA256=7b95158498080b63b3b45add191b65bdeb492bfe41338da23182362a80b11c97
-# OpenGamingCollective/kernel-packages at v7.3.8-ogc4.
-ARG OGC_PACKAGING=https://raw.githubusercontent.com/OpenGamingCollective/kernel-packages/53cfe7da9f441d9c19111296b7e801ed81687827/fedora
-ARG OGC_SPEC_SHA256=6bfad302c07f2843b36c8c345e0e48c95d88801021baea232ae436e3dd762037
+ARG OGC_PACKAGING
 ARG OGC_LOGROTATE_SHA256=afb52ae8c2f82c8c7a1f6d7eed6cff3473ab0eef4a599dbd4b9585692851eb5e
+RUN mkdir -p /build/SOURCES /build/SPECS \
+    && curl -fsSL -o /build/SOURCES/linux-7.3.8.tar.xz "${LINUX_TARBALL}" \
+    && curl -fsSL -o /build/ogc.patch "${OGC_PATCH}" \
+    && curl -fsSL -o /build/SOURCES/kvm_stat.logrotate "${OGC_PACKAGING}/kvm_stat.logrotate" \
+    && printf '%s  %s\n' \
+        "${LINUX_SHA256}" /build/SOURCES/linux-7.3.8.tar.xz \
+        "${OGC_PATCH_SHA256}" /build/ogc.patch \
+        "${OGC_LOGROTATE_SHA256}" /build/SOURCES/kvm_stat.logrotate \
+        | sha256sum -c
+
+# Declared here, so a fork or release bump keeps the tarball's layer.
 # SomeoneIsWorking/linux, branch opensu-7.3.8-ogc4: v7.3.8-ogc4 (5b69c3c4) plus the Ally's MCU power-on at boot
 # its one-pad driver, asus-ally-pad (RC71L), uinput UI_SET_UNIQ, and hid-nintendo's full-length
 # reports with neutral rumble and stick calibration read from the start of its block, as one diff.
@@ -19,35 +47,21 @@ ARG FORK_PATCH=https://github.com/SomeoneIsWorking/linux/compare/5b69c3c42c6cecc
 ARG FORK_PATCH_SHA256=7b643f5cbc9c01675ca74a52a7e6a621e73b60ca95f781fd2eacf285a78884f4
 # OGC's version and build number, then ours; the kernel is 7.3.8-ogc4.1.opensu5.fc45.x86_64.
 ARG RELEASE_BUILD=1.opensu5
-
-RUN mkdir -p /build/SOURCES /build/SPECS \
-    && curl -fsSL -o /build/SOURCES/linux-7.3.8.tar.xz "${LINUX_TARBALL}" \
-    && curl -fsSL -o /build/ogc.patch "${OGC_PATCH}" \
-    && curl -fsSL -o /build/fork.patch "${FORK_PATCH}" \
-    && curl -fsSL -o /build/SPECS/kernel.spec "${OGC_PACKAGING}/kernel.spec" \
-    && curl -fsSL -o /build/SOURCES/kvm_stat.logrotate "${OGC_PACKAGING}/kvm_stat.logrotate" \
-    && printf '%s  %s\n' \
-        "${LINUX_SHA256}" /build/SOURCES/linux-7.3.8.tar.xz \
-        "${OGC_PATCH_SHA256}" /build/ogc.patch \
-        "${FORK_PATCH_SHA256}" /build/fork.patch \
-        "${OGC_SPEC_SHA256}" /build/SPECS/kernel.spec \
-        "${OGC_LOGROTATE_SHA256}" /build/SOURCES/kvm_stat.logrotate \
-        | sha256sum -c \
+RUN curl -fsSL -o /build/fork.patch "${FORK_PATCH}" \
+    && printf '%s  %s\n' "${FORK_PATCH_SHA256}" /build/fork.patch | sha256sum -c \
     && cat /build/ogc.patch /build/fork.patch > /build/SOURCES/monolithic.patch \
-    && sed -i \
-        -e 's/@@BASEKVER@@/7.3/' -e 's/@@STABLEKVER@@/8/' -e 's/@@RCVER@@/none/' \
-        -e 's/@@OGCVER@@/4/' -e "s/@@BUILDNUM@@/${RELEASE_BUILD}/" \
-        /build/SPECS/kernel.spec \
-    && dnf -y install rpm-build dnf5-plugins \
-    && dnf -y builddep /build/SPECS/kernel.spec \
-    && dnf clean all
+    && sed "s/@@BUILDNUM@@/${RELEASE_BUILD}/" /deps/kernel.spec.in > /build/SPECS/kernel.spec
 
 # Built with SELinux labels off and no network (tools.image kernel), from the fetch stage's cache.
 FROM fetch AS build
 COPY config /build/SOURCES/config
 # Parallel compile jobs; empty means every core.
 ARG JOBS=
-RUN RPM_BUILD_NCPUS=${JOBS:-$(nproc)} rpmbuild -bb --define "_topdir /build" /build/SPECS/kernel.spec
+# ccache in a cache mount: a rebuild after a patch recompiles only the files it touched.
+RUN --mount=type=cache,target=/ccache \
+    PATH=/usr/lib64/ccache:$PATH CCACHE_DIR=/ccache CCACHE_MAXSIZE=30G CCACHE_BASEDIR=/build CCACHE_NOHASHDIR=1 \
+    RPM_BUILD_NCPUS=${JOBS:-$(nproc)} rpmbuild -bb --define "_topdir /build" /build/SPECS/kernel.spec \
+    && CCACHE_DIR=/ccache ccache --show-stats
 
 FROM scratch
 COPY --from=build /build/RPMS/x86_64/ /kernel-rpms/
