@@ -1,5 +1,6 @@
 # Agents in this repo
 
+- openSU's agent (`~/repo/opensu`) owns this repository too (2026-12-22); it has no agent of its own.
 - The product is the bootable image `localhost/opensu-os:latest`, defined by `Containerfile`;
   `system_files/` is copied over `/` in it. There is no `run.sh`: an image is not launched, it is
   built (`uv run --frozen python -m tools.image build`) and switched to on a machine

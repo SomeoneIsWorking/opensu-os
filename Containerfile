@@ -136,7 +136,7 @@ COPY system_files/ /
 # openSU's look: its look-and-feel package, colour scheme, wallpaper and the launcher's mark.
 COPY --from=look /out/ /
 COPY look/org.opensu.os.desktop /usr/share/plasma/look-and-feel/org.opensu.os.desktop
-COPY vendor/opensu/assets/icons/opensu.svg /usr/share/icons/hicolor/scalable/apps/opensu-os.svg
+COPY look/start-button.svg /usr/share/icons/hicolor/scalable/apps/opensu-os.svg
 # scx_loader is wanted from /usr so an /etc kept from another system cannot drop it; /etc/scx_loader.toml picks scx_lavd.
 # A machine without its own /etc/hostname is called opensu, not Fedora's default.
 # The hicolor cache is rebuilt so the launcher finds the mark.
