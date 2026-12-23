@@ -1,8 +1,8 @@
 # What openSU drives as the seat's user: the stick ring lights, the virtual DualShock 4 (uhid),
 # a DolphinBar's Wii Remote slots (hidraw of 057e:0306), and the motion node of an openSU pad
 # (opensu-pads' Xbox pad for the ROG Ally), which games read with that pad; motion nodes get no
-# uaccess of their own. The Ally's own motion node stays opensu-pads' (root's), like its pad.
-ACTION=="add|change", SUBSYSTEM=="leds", KERNEL=="*:rgb:joystick_rings", RUN+="/usr/bin/chmod 0666 /sys%p/brightness /sys%p/multi_intensity"
+# uaccess of their own. sysfs takes no ACLs, so the lights go to the player's group, wheel. The Ally's own motion node stays opensu-pads' (root's), like its pad.
+ACTION=="add|change", SUBSYSTEM=="leds", KERNEL=="*:rgb:joystick_rings", RUN+="/usr/bin/chgrp wheel /sys%p/brightness /sys%p/multi_intensity", RUN+="/usr/bin/chmod 0664 /sys%p/brightness /sys%p/multi_intensity"
 KERNEL=="uhid", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uhid"
 ACTION!="remove", KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="0306", TAG+="uaccess"
 ACTION!="remove", SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="openSU pad Motion Sensors", ATTRS{phys}=="opensu/pads/*", TAG+="uaccess"

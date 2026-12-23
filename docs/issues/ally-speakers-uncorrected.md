@@ -78,4 +78,6 @@ no gap or click by ear, and the player's current state (muted, 0) moved onto "RO
 
 Since 2026-12-16 the enabled user unit `agents-route-watch.service` on the Ally appends each change
 of the card's output route and the filter's share to `~/agents/opensu-os/route-watch.log`, so the
-player's headphone test is captured whenever it happens. It goes once that result is recorded.
+player's headphone test is captured whenever it happens. Stopped and removed 2026-12-23: agents left
+the player's account on the Ally, so it could no longer write its log. The headphone check is still
+open, read by hand when the player has headphones at hand.
