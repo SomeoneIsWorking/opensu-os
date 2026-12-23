@@ -14,4 +14,4 @@ browser over a game do not work there. No other file of the openSU install lacks
 
 Cause: openSU takes WebKitGTK 4.1 from the system (its install guide lists it), and Fedora Kinoite carries none.
 
-Fix: the Containerfile installs `webkit2gtk4.1`; checked to resolve on the base image. Not yet built into an image; open until the browser is seen on the Ally.
+Fix: the Containerfile installs `webkit2gtk4.1`; the image built 2026-12-23 has it; open until the browser is seen on the Ally.

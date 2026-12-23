@@ -1,0 +1,54 @@
+#!/bin/sh
+# The splash (Plymouth) at boot and between two sessions. plasmalogin's PAM stacks run `yield` before a session opens.
+set -u
+
+# Whether a session's compositor has a picture on a display: one made by neither the kernel's console nor Plymouth.
+session_drawn() {
+    grep -hs 'allocated by = ' /sys/kernel/debug/dri/*/state | grep -Eqv '= (\[fbcon\]|plymouthd)$'
+}
+
+# Gives the display up with the splash still on it. After boot no splash runs, so one is put up first.
+yield() {
+    if plymouth --ping; then
+        plymouth deactivate
+    else
+        systemctl start opensu-os-splash.service
+    fi
+}
+
+# Only once the last session's compositor has let the display go; one still in use after 1 s is another session's.
+between() {
+    tries=20
+    while session_drawn; do
+        tries=$((tries - 1))
+        [ "$tries" -eq 0 ] && return 0
+        sleep 0.05
+    done
+    plymouthd --mode=boot --pid-file=/run/plymouth/pid --attach-to-session || return 0
+    plymouth show-splash
+    plymouth deactivate
+    systemctl start --no-block opensu-os-splash-end.service
+}
+
+# Plymouth's picture goes with its process, so it stays until a session's replaces it, or for 45 s without one.
+end() {
+    plymouth --ping || return 0
+    tries=450
+    until session_drawn; do
+        tries=$((tries - 1))
+        if [ "$tries" -eq 0 ]; then
+            plymouth quit
+            return
+        fi
+        sleep 0.1
+    done
+    plymouth quit --retain-splash
+}
+
+case ${1:-} in
+yield | between | end) "$1" ;;
+*)
+    echo "usage: splash yield|between|end" >&2
+    exit 2
+    ;;
+esac

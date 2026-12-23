@@ -1,0 +1,8 @@
+[Unit]
+Description=Show the splash between two sessions
+ConditionKernelCommandLine=rhgb
+
+[Service]
+Type=oneshot
+KillMode=process
+ExecStart=/usr/libexec/opensu-os/splash between

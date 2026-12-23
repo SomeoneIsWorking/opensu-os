@@ -1,0 +1,2 @@
+# Plymouth draws the splash only with rhgb; Esc shows the boot's text.
+kargs = ["rhgb", "quiet"]

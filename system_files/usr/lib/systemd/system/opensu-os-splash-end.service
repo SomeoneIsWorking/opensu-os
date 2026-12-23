@@ -1,0 +1,10 @@
+[Unit]
+Description=End the splash once a session has drawn
+After=plymouth-quit.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/opensu-os/splash end
+
+[Install]
+WantedBy=multi-user.target

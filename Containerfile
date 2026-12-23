@@ -83,6 +83,12 @@ COPY vendor/opensu/assets/interface-themes/glass-dark/theme.json /src/theme.json
 RUN python3 /src/generate.py --theme /src/theme.json --wallpapers /src/wallpapers.json \
         --breeze-dark /usr/share/color-schemes/BreezeDark.colors --out /out
 
+# Plymouth's theme for boot and shutdown, on its own so the look's changes never reach the kernel's layer.
+FROM ${BASE} AS splash
+COPY look/splash.py /src/
+COPY vendor/opensu/assets/interface-themes/glass-dark/theme.json /src/theme.json
+RUN python3 /src/splash.py --theme /src/theme.json --dialogs /usr/share/plymouth/themes/spinner --out /out
+
 FROM ${BASE}
 # sched_ext schedulers and their loader from Terra, Bazzite's source, checked against Terra's key.
 COPY keys/RPM-GPG-KEY-terra45 /tmp/RPM-GPG-KEY-terra45
@@ -118,6 +124,10 @@ RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
     --mount=type=bind,from=libfprint,src=/out,dst=/tmp/libfprint-rpms \
     dnf -y --setopt=keepcache=True install /tmp/libfprint-rpms/libfprint-1.94.100-*.rpm \
     && authselect enable-feature with-fingerprint
+# Before the kernel, whose initramfs takes the default theme in.
+COPY --from=splash /out/ /
+RUN sed -i 's/^Theme=.*/Theme=opensu-os/' /usr/share/plymouth/plymouthd.defaults \
+    && [ "$(plymouth-set-default-theme)" = opensu-os ]
 # The kernel replaces Fedora's; rpm-ostree's kernel-install hook writes its initramfs. Last of the packages,
 # since it changes most often: a kernel bump reinstalls only this layer.
 RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
@@ -141,6 +151,7 @@ COPY look/start-button.svg /usr/share/icons/hicolor/scalable/apps/opensu-os.svg
 # scx_loader is wanted from /usr so an /etc kept from another system cannot drop it; /etc/scx_loader.toml picks scx_lavd.
 # A machine without its own /etc/hostname is called opensu, not Fedora's default.
 # The hicolor cache is rebuilt so the launcher finds the mark.
+# plasmalogin's sessions run the splash's yield, after pam_selinux since the login manager's own domain may start no unit.
 RUN kernel="$(ls /usr/lib/modules | grep -v xone-staging)" \
     && mkdir -p "/usr/lib/modules/${kernel}/extra/xone" \
     && mv /usr/lib/modules/xone-staging/*.ko "/usr/lib/modules/${kernel}/extra/xone/" \
@@ -148,5 +159,9 @@ RUN kernel="$(ls /usr/lib/modules | grep -v xone-staging)" \
     && depmod -a "${kernel}" \
     && ln -s ../scx_loader.service /usr/lib/systemd/system/multi-user.target.wants/scx_loader.service \
     && gtk-update-icon-cache -f /usr/share/icons/hicolor \
+    && line='session     optional      pam_exec.so quiet type=open_session /usr/libexec/opensu-os/splash yield' \
+    && sed -i "/pam_selinux.so open/a ${line}" /usr/lib/pam.d/plasmalogin /usr/lib/pam.d/plasmalogin-autologin \
+    && sed -i "0,/^session/s||${line}\nsession|" /usr/lib/pam.d/plasmalogin-greeter \
+    && [ "$(grep -l 'splash yield' /usr/lib/pam.d/plasmalogin* | wc -l)" = 3 ] \
     && sed -i 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="opensu"/' /usr/lib/os-release \
     && bootc container lint
