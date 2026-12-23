@@ -94,13 +94,14 @@ RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
     && rm /tmp/RPM-GPG-KEY-terra45
 # RPM Fusion: the full FFmpeg and x264 openSU encodes with, and Mesa's H.264/HEVC VA-API driver.
 # Gamescope's libraries for openSU's own Gamescope build; distrobox for building it.
+# WebKitGTK for openSU's own browser.
 RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
     dnf -y --setopt=keepcache=True install \
         "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
         "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm" \
     && dnf -y --setopt=keepcache=True swap ffmpeg-free ffmpeg --allowerasing \
     && dnf -y --setopt=keepcache=True install mesa-va-drivers-freeworld x264-libs \
-        wlroots libliftoff libseat xcb-util-errors luajit distrobox
+        wlroots libliftoff libseat xcb-util-errors luajit distrobox webkit2gtk4.1
 # 32-bit libraries for 32-bit games and Steam's 32-bit reaper: the x86-32 half of what Steam's
 # RPM Fusion package requires, without Steam.
 RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \

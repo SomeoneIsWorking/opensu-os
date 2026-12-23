@@ -1,7 +1,7 @@
 ---
 id: 13
 title: openSU cannot write the Ally's stick lights, uhid or a DolphinBar as the user
-status: resolved
+status: open
 created: 2026-12-15
 updated: 2026-12-23
 ---
@@ -42,3 +42,5 @@ It ships in the next image.
 The rule now gives the two files to the group wheel, which the player is in, at 0664.
 Shown on the Ally that day: the player's account can write both files, the agents' cannot. Until an image
 holds the rule, a copy stands in `/etc/udev/rules.d` there and goes with that image's install.
+
+Open: the rule has not been through a restart of the Ally yet; the player's next restart shows it.
