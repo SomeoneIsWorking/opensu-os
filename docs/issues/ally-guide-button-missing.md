@@ -1,9 +1,9 @@
 ---
 id: 15
 title: The Ally's Guide button does nothing on the image
-status: open
+status: resolved
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-23
 ---
 
 # The Ally's Guide button does nothing on the image
@@ -37,3 +37,9 @@ the left button is a Guide tap, the right one Guide + A, and M1 and M2 (remapped
 `KEY_F14` and `KEY_F15`) are L4 and R4. Design: openSU's `docs/plans/os-pad-service.md` (plan 317).
 To show on the Ally: `evtest` on "openSU pad" sees `BTN_MODE` from the buttons, a program outside
 openSU lists one pad, then the player presses the buttons.
+
+## Resolved 2026-12-23
+
+The kernel's one-device driver (plan 25) now gives the Ally's controls as one pad with Guide as `BTN_MODE`, and
+`opensu-pads` serves it to every program as "openSU pad", whose keys on the running image include `BTN_MODE`. The player
+confirmed Guide, the right button, M1, M2 and Guide held with Up on openSU 0.7.2-251.

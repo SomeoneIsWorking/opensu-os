@@ -1,9 +1,9 @@
 ---
 id: 11
 title: The lock screen's on-screen keyboard overflows on the Ally
-status: investigating
+status: resolved
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-23
 ---
 
 # The lock screen's on-screen keyboard overflows on the Ally
@@ -52,3 +52,10 @@ sizes itself from the output's logical size.
 
 Decided 2026-12-15: plan 12's keyboard replaces plasma-keyboard and is the fix; no plasma-keyboard
 fork, no stopgap, and no report to KDE unless the player asks.
+
+## Resolved 2026-12-23
+
+The image's own keyboard replaced plasma-keyboard (plan 12) and sizes itself from the output it is on. On the Ally's
+lock screen it fitted the panel at scale 1.5, also after the TV's output was swapped for the panel's, and a pad typed
+into the password field (2026-12-16, images `df662836` and `4af21b5b`). On 2026-12-23 KWin on the Ally still names
+`opensu-input-method`. Typing by touch is left in plan 12.

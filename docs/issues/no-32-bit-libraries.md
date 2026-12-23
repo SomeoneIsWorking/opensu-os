@@ -1,9 +1,9 @@
 ---
 id: 29
 title: The image has no 32-bit libraries, so 32-bit games and Steam's launcher cannot run
-status: open
+status: resolved
 created: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-23
 ---
 
 # The image has no 32-bit libraries, so 32-bit games and Steam's launcher cannot run
@@ -18,4 +18,10 @@ On the Ally (image 18ee7e8d) every Steam game closed within a second of starting
 Fix: the image carries the 32-bit libraries Steam's Fedora package needs, without Steam itself.
 
 The Containerfile installs that x86-32 set (glibc, libstdc++, Mesa GL/EGL/Vulkan, Vulkan loader,
-SDL3, audio and the X libraries Steam names); checked to resolve on the base image. Not yet built.
+SDL3, audio and the X libraries Steam names); checked to resolve on the base image.
+
+## Resolved 2026-12-23
+
+The Ally's running image (`83369871`, built 2026-12-19) has the set: `/lib/ld-linux.so.2`, Mesa's GL, the Vulkan
+loader and SDL3 in `/usr/lib`, each of Mesa's own needs found. Games started through Steam on that image have run
+since: Hello Neighbor on 2026-12-22 (openSU issue 416), whose launch goes through the same 32-bit `reaper`.
