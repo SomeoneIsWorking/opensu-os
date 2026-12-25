@@ -1,9 +1,9 @@
 ---
 id: 5
 title: The Ally's power limits (TDP Control) are missing in the image
-status: open
+status: resolved
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-25
 ---
 
 # The Ally's power limits (TDP Control) are missing in the image
@@ -18,6 +18,8 @@ on PowerStation; InputPlumber runs beside them for the pad. The image ships none
 in a Plasma session with the Ally's config the tray drops the applet without a word and nothing
 sets the power limits. Fedora's `tuned-ppd` (power profiles) is all the image has.
 
-Proper fix, not yet built: ship PowerStation, `steamos-manager` and the applet (or G003's own power
-app) in the image. It needs a decision on the Ally's input stack first: InputPlumber takes over the
-pad that `hid_asus_ally` now drives natively.
+Fixed without any of the three. The kernel's ASUS armoury driver, which the image's kernel carries, has the
+limits, and openSU sets them through its own root helper: Settings › Power has the profiles, each with its
+share of the limit, and openSU lowers it while the machine is hot. Seen on the Ally with the image on 2026-12-25:
+openSU's log says "balanced is held to 16 W for its heat" and lets go again, at every profile change it makes.
+The tray's applet from Bazzite stays gone; openSU's page takes its place.

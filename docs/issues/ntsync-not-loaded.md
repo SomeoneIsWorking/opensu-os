@@ -14,3 +14,5 @@ through a `modules-load.d` file that this image does not have.
 
 Fixed with `system_files/usr/lib/modules-load.d/ntsync.conf`. Still to see on the Ally after its next image:
 `/dev/ntsync` there, readable by the player.
+
+Shown 2026-12-25 with the built image in a hidden VM: `/dev/ntsync` is there after the boot and the player can open it.

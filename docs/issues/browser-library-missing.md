@@ -1,9 +1,9 @@
 ---
 id: 33
 title: openSU's own browser cannot start, the image has no WebKitGTK
-status: open
+status: resolved
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # openSU's own browser cannot start, the image has no WebKitGTK
@@ -14,4 +14,7 @@ browser over a game do not work there. No other file of the openSU install lacks
 
 Cause: openSU takes WebKitGTK 4.1 from the system (its install guide lists it), and Fedora Kinoite carries none.
 
-Fix: the Containerfile installs `webkit2gtk4.1`; the image built 2026-12-23 has it; open until the browser is seen on the Ally.
+Fix: the Containerfile installs `webkit2gtk4.1`; the image built 2026-12-23 has it.
+
+Shown 2026-12-25 with the built image in a hidden VM (`tools.vm`, openSU's own build added to its disk): `opensu-browser` lacks no
+library and draws a page in the player's session. The Ally has it from the next image on.

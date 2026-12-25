@@ -1,7 +1,7 @@
 ---
 id: 30
 title: The start menu's icon drawn separately from openSU's app icon
-status: in-progress
+status: done
 created: 2026-12-22
 ---
 
@@ -20,4 +20,6 @@ button, so after the next bump of `vendor/opensu` both icons look the same.
 
 2026-12-22: `look/start-button.svg` is openSU's mark without a plate, its tiles straight on the panel, and the
 `Containerfile` installs it as `opensu-os`. Drawn beside openSU's icon at 110, 44 and 24 pixels on a dark and a
-light ground, the two read apart. Left: see it on a booted image.
+light ground, the two read apart.
+
+2026-12-25: on the built image, booted in a hidden VM, the panel's start button shows the tiles without a plate.
