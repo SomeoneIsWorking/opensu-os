@@ -81,3 +81,6 @@ of the card's output route and the filter's share to `~/agents/opensu-os/route-w
 player's headphone test is captured whenever it happens. Stopped and removed 2026-12-23: agents left
 the player's account on the Ally, so it could no longer write its log. The headphone check is still
 open, read by hand when the player has headphones at hand.
+
+Since 2026-12-26 agents may use the player's account on the Ally again, as the user allowed that day for openSU's work
+there (openSU issues 576 and 577).
