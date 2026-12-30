@@ -27,6 +27,9 @@ button was pressed, unless the player says so.
   (0000:00:02.2) both have a wake-up switch, so both can signal one, and both are `disabled`. The
   connection's `wake-on-wlan` is NetworkManager's default, and nothing sets that default. Only s2idle is
   offered. Wi-Fi power saving is off. Nothing there rules it out; only a sleep shows whether it works.
+- The Ally joins with a made-up address, the same for each network name (Fedora's
+  `22-wifi-mac-addr.conf`, `stable-ssid`), not the card's own. A magic packet has to name the address in
+  use on that network.
 - Others report the MT7921 family waking only some of the time, and Wi-Fi lost after a sleep. One wake
   is no proof that it is reliable.
 
@@ -35,7 +38,7 @@ button was pressed, unless the player says so.
 1. Done 2026-12-30. With the Ally awake, read only: `iw phy` (its WoWLAN section), `iw phy phy0 wowlan show`,
    `power/wakeup` of the card and its root port, the connection's `802-11-wireless.wake-on-wlan`, and
    `/sys/power/mem_sleep`.
-2. Magic packet only, set as NetworkManager's default for Wi-Fi in the image
+2. In the image since 2026-12-30 (`50-opensu-os-wake.conf`), not built or booted yet. Magic packet only, set as NetworkManager's default for Wi-Fi in the image
    (`usr/lib/NetworkManager/conf.d`), so it holds for each connection and after a reboot.
 3. Wi-Fi power saving, which openSU drops during remote play, is checked with it.
 4. One real sleep and wake while nobody plays there. Afterwards it sleeps again, screen and lights off.
