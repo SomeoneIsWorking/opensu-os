@@ -1,7 +1,7 @@
 ---
 id: 35
 title: The Ally asleep wakes over the network
-status: planned
+status: in-progress
 created: 2026-12-30
 updated: 2026-12-30
 ---
@@ -22,12 +22,17 @@ button was pressed, unless the player says so.
   `mt76_connac_wowlan_support`) and hands the wake-up to the PCI device (`mt792x_set_wakeup`). Read in
   the source only. Whether the card may wake this machine from s2idle (its PCI wake-up and its root
   port's) is for the Ally itself to show.
+- Read on the Ally on 2026-12-30 (step 1, kernel 7.3.8-ogc4.1.opensu5): `iw phy` lists waking on a
+  magic packet, and it is off (`WoWLAN is disabled`). The card (0000:06:00.0) and its root port
+  (0000:00:02.2) both have a wake-up switch, so both can signal one, and both are `disabled`. The
+  connection's `wake-on-wlan` is NetworkManager's default, and nothing sets that default. Only s2idle is
+  offered. Wi-Fi power saving is off. Nothing there rules it out; only a sleep shows whether it works.
 - Others report the MT7921 family waking only some of the time, and Wi-Fi lost after a sleep. One wake
   is no proof that it is reliable.
 
 ## Steps
 
-1. With the Ally awake, read only: `iw phy` (its WoWLAN section), `iw phy phy0 wowlan show`,
+1. Done 2026-12-30. With the Ally awake, read only: `iw phy` (its WoWLAN section), `iw phy phy0 wowlan show`,
    `power/wakeup` of the card and its root port, the connection's `802-11-wireless.wake-on-wlan`, and
    `/sys/power/mem_sleep`.
 2. Magic packet only, set as NetworkManager's default for Wi-Fi in the image
