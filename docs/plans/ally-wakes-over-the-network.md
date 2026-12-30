@@ -1,7 +1,7 @@
 ---
 id: 35
 title: The Ally asleep wakes over the network
-status: in-progress
+status: dropped
 created: 2026-12-30
 updated: 2026-12-30
 ---
@@ -38,11 +38,28 @@ button was pressed, unless the player says so.
 1. Done 2026-12-30. With the Ally awake, read only: `iw phy` (its WoWLAN section), `iw phy phy0 wowlan show`,
    `power/wakeup` of the card and its root port, the connection's `802-11-wireless.wake-on-wlan`, and
    `/sys/power/mem_sleep`.
-2. In the image since 2026-12-30 (`50-opensu-os-wake.conf`), not built or booted yet. Magic packet only, set as NetworkManager's default for Wi-Fi in the image
+2. Was in the image's files on 2026-12-30 (`50-opensu-os-wake.conf`), never built or booted, and taken out after step 4. Magic packet only, set as NetworkManager's default for Wi-Fi in the image
    (`usr/lib/NetworkManager/conf.d`), so it holds for each connection and after a reboot.
 3. Wi-Fi power saving, which openSU drops during remote play, is checked with it.
-4. One real sleep and wake while nobody plays there. Afterwards it sleeps again, screen and lights off.
-   Wi-Fi has to be back after the wake.
+4. Done 2026-12-30, see Result.
 5. The battery used in a night asleep, with it on and without.
 
-If the card or its firmware cannot do it from s2idle, this says so and the plan is dropped.
+## Result (2026-12-30)
+
+It does not work. The Ally slept twice for about 145 s, magic packet waking on (`iw`: "wake up on magic packet") and the
+card's wake-up switch enabled, and got a packet every second or two from the PC on the same network, 47 and 46 in all.
+Both times only the alarm woke it.
+
+- First as the image would have set it, the root port 0000:00:02.2 `disabled`. Then with that `enabled` as well, and the
+  packet sent to the Ally's own address besides broadcast.
+- Each wake came from the alarm, Wi-Fi was back at once, and nothing in the kernel log names the card.
+- Not looked into: whether the card stays joined to the network while asleep, or signals and the machine ignores it. The
+  ACPI tables list no wake-up line for the card's port, which speaks for the second.
+
+Everything set for the test was undone on the Ally.
+
+What would work instead, none of it asked for yet:
+
+- On the charger or in the dock, screen off without sleeping, so other devices reach it at any time.
+- Its power button, or a controller that can wake it over USB.
+- Short wakes by its own alarm to look for a request: an answer comes only at the next one, and it costs battery.
