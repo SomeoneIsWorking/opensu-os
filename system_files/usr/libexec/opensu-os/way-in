@@ -162,9 +162,15 @@ rfkill_off() {
     done
 }
 
+# A link left up with an address counts as somebody else's to NetworkManager, which then never asks for one of its own.
 network_off() {
+    local name
     ((${#clients[@]} + ${#wifi[@]})) && kill "${clients[@]}" "${wifi[@]}" 2>/dev/null
     wait "${clients[@]}" "${wifi[@]}" 2>/dev/null
+    for name in "${!clients[@]}"; do
+        ip address flush dev "$name"
+        ip link set "$name" down
+    done
     clients=() wifi=() ours=0
     rm -f "$run/way-in-online"
 }

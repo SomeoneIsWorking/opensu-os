@@ -384,6 +384,14 @@ def restarts(machine: Installed) -> bool:
     return off
 
 
+def has_lease(machine: Installed) -> bool:
+    """Whether NetworkManager asked for an address itself, not only found the one the way in had left."""
+    if "ip_address" in machine.ssh("nmcli -t -f DHCP4.OPTION device show").stdout:
+        return True
+    print("    NetworkManager HAS NO ADDRESS OF ITS OWN")
+    return False
+
+
 def proof(args: argparse.Namespace) -> None:
     base = WORK / "base.qcow2"
     good = WORK / "good.qcow2"
@@ -441,6 +449,7 @@ def proof(args: argparse.Namespace) -> None:
             failed += not restarts(machine)
         elif inside:
             failed += not mounts_kept(machine)
+            failed += not has_lease(machine)
         machine.stop()
     sys.exit(1 if failed else 0)
 
