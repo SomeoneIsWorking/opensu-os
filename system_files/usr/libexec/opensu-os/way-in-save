@@ -204,6 +204,11 @@ def damaged(etc: Path = Path("/etc")) -> bool:
     return not root or not (etc / "systemd" / "system").is_dir() or not (etc / "shadow").is_file()
 
 
+def firewall_is_silent() -> bool:
+    """Whether firewalld runs but cannot say what it lets through, as without D-Bus."""
+    return succeeds("systemctl", "is-active", "-q", "firewalld.service") and not succeeds("firewall-cmd", "-q", "--state")
+
+
 def ssh_is_open() -> bool:
     if not succeeds("systemctl", "is-enabled", "-q", "sshd.service"):
         return False
@@ -240,7 +245,8 @@ def main() -> None:
         sys.exit(0 if len(sys.argv) == 2 else 2)
     folder = Path(sys.argv[1])
     os.umask(0o077)
-    if damaged() or (succeeds("systemctl", "is-enabled", "-q", "sshd.service") and not succeeds("sshd", "-t")):
+    if (damaged() or firewall_is_silent()
+            or (succeeds("systemctl", "is-enabled", "-q", "sshd.service") and not succeeds("sshd", "-t"))):
         print("the system is damaged: the way in stays as it was saved")
         return
     # Read-only in the system; the unit's own mounts let this process alone change it.

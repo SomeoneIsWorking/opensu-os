@@ -131,8 +131,14 @@ load_drivers() {
     done
 }
 
+# `yield` marks, then looks; this does too. So one of them sees the other, and NetworkManager never starts on a link that is taken down.
 network_on() {
     local path name
+    touch "$run/way-in-online"
+    if [[ -e $run/network-manager ]] && ((!forced)); then
+        ((ours)) || rm -f "$run/way-in-online"
+        return
+    fi
     load_drivers
     for path in /sys/class/net/*; do
         [[ -e $path/device ]] || continue
@@ -152,7 +158,6 @@ network_on() {
         clients[$name]=$!
     done
     ours=1
-    touch "$run/way-in-online"
 }
 
 rfkill_off() {
@@ -285,6 +290,8 @@ stay() {
     # The switch from the initramfs ends it: a failure, for systemd to start it again on the other side.
     trap 'ssh_off; network_off; exit 1' TERM
     [[ -r /disk/opensu-os/way-in/users ]] && cp -a /disk/opensu-os/way-in/. /saved/ && make_users
+    # From here to the end of the start, in the pause between the initramfs and the system too, port 22 is not the system's.
+    [[ -s /saved/users ]] && touch "$run/way-in-has-ssh"
     touch "$run/way-in-ready"
     say "the way in is open$([[ -s /saved/users ]] || echo ', to nobody: nothing is saved, or sshd is off on this machine')"
     crawls && tell_at=1200
@@ -318,7 +325,7 @@ menu() {
 yield() {
     mkdir -p "$run"
     touch "$run/network-manager"
-    for ((i = 0; i < 100; i++)); do
+    for ((i = 0; i < 600; i++)); do
         [[ -e $run/way-in-online ]] || return 0
         sleep 0.05
     done

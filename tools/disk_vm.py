@@ -218,15 +218,17 @@ class Installed:
                "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "LogLevel=ERROR", "-F", "none", "player@127.0.0.1"]
 
     def ssh(self, command: str, timeout: float = 60) -> subprocess.CompletedProcess[str]:
-        return subprocess.run([*self.command, command], capture_output=True, text=True, timeout=timeout, check=False)
+        at = time.monotonic()
+        try:
+            return subprocess.run([*self.command, command], capture_output=True, text=True, timeout=timeout, check=False)
+        except subprocess.TimeoutExpired as late:
+            said = f"no answer within {time.monotonic() - at:.0f} s"
+            return subprocess.CompletedProcess(late.cmd, 255, (late.stdout or b"").decode(errors="replace"), said)
 
     def answers(self, seconds: float, command: str = "true") -> str | None:
         """What `command` prints once the machine lets one in, or None if it never does."""
         while time.monotonic() - self.started < seconds and self.process.poll() is None:
-            try:
-                got = self.ssh(command)
-            except subprocess.TimeoutExpired:
-                continue
+            got = self.ssh(command)
             if got.returncode == 0:
                 return got.stdout
             time.sleep(1)
@@ -362,7 +364,8 @@ def journal_read(machine: Installed, inside: str) -> bool:
 
 def mounts_kept(machine: Installed) -> bool:
     """The way in takes nothing of the system's with it when it goes."""
-    said = machine.ssh("for m in /dev/pts /dev/shm /dev/mqueue /run/user/$(id -u); do findmnt -n $m >/dev/null || echo $m; done").stdout.split()
+    said = machine.ssh("own=; systemctl is-active -q systemd-logind && own=/run/user/$(id -u); "
+                       "for m in /dev/pts /dev/shm /dev/mqueue $own; do findmnt -n $m >/dev/null || echo $m; done").stdout.split()
     if said:
         print(f"    NOT MOUNTED ANY MORE: {' '.join(said)}")
     return not said
@@ -371,12 +374,8 @@ def mounts_kept(machine: Installed) -> bool:
 def restarts(machine: Installed) -> bool:
     """`restart` in the way in; the VM goes off where a machine would start again."""
     at = time.monotonic()
-    said = ""
-    try:
-        done = machine.ssh(as_root("restart"), timeout=20)
-        said = done.stdout + done.stderr
-    except subprocess.TimeoutExpired:
-        pass
+    done = machine.ssh(as_root("restart"), timeout=20)
+    said = done.stdout + done.stderr
     while machine.process.poll() is None and time.monotonic() - at < 150:
         time.sleep(1)
     off = machine.process.poll() is not None
@@ -385,8 +384,9 @@ def restarts(machine: Installed) -> bool:
 
 
 def has_lease(machine: Installed) -> bool:
-    """Whether NetworkManager asked for an address itself, not only found the one the way in had left."""
-    if "ip_address" in machine.ssh("nmcli -t -f DHCP4.OPTION device show").stdout:
+    """Whether NetworkManager asked for an address itself, not only found the one the way in had left. Where it cannot run, the way in keeps the network."""
+    said = machine.ssh("systemctl is-active -q NetworkManager || echo off; nmcli -t -f DHCP4.OPTION device show").stdout
+    if said.startswith("off") or "ip_address" in said:
         return True
     print("    NetworkManager HAS NO ADDRESS OF ITS OWN")
     return False
@@ -438,6 +438,11 @@ def proof(args: argparse.Namespace) -> None:
         print(f"{case}: in after {at:.0f} s through the {first.strip()}, {args.settle:.0f} s later through the {inside or 'NOTHING'}")
         print("".join(f"    {line}\n" for line in journal.stdout.splitlines()[-args.lines:]))
         failed += not inside
+        if not inside:
+            machine.stop()
+            kept = disk.rename(WORK / f"nobody-{case}.qcow2")
+            print(f"    its journal: python -m tools.disk_vm journal {kept.relative_to(ROOT)}")
+            continue
         if case == "wifi":
             probe = (ROOT / "tools" / "probes" / "wifi_way_in.sh").read_text()
             command = f"{'system ' if inside == 'way-in' else ''}bash -c {shlex.quote(probe)}"
