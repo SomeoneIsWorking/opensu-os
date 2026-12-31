@@ -12,6 +12,7 @@ from __future__ import annotations
 import configparser
 import filecmp
 import fnmatch
+import glob
 import grp
 import os
 import pwd
@@ -25,6 +26,8 @@ from pathlib import Path
 CONNECTIONS = Path("/etc/NetworkManager/system-connections")
 NOPASSWD_ALL = re.compile(r"^\s*\((ALL|root)( *: *ALL)?\) NOPASSWD: ALL\s*$", re.MULTILINE)
 PASSWORD_ALL = re.compile(r"^\s*\((ALL|root)( *: *ALL)?\) ALL\s*$", re.MULTILINE)
+# The way in unpacks them into memory.
+MOST_DRIVERS = 40 << 20
 KEY_MANAGEMENT = {"wpa-psk": ("WPA-PSK WPA-PSK-SHA256 SAE", 1), "sae": ("SAE", 2), "owe": ("OWE", 2)}
 
 
@@ -94,6 +97,35 @@ def wifi(folder: Path) -> None:
         if (device / "phy80211").exists() and (device / "operstate").read_text().strip() == "up":
             (folder / "wifi-address").write_text((device / "address").read_text())
     print(f"{len(blocks)} Wi-Fi networks saved")
+
+
+def drivers(folder: Path) -> None:
+    """The network devices' kernel modules and firmware, for a start whose system has lost them."""
+    release = os.uname().release
+    system, kept = Path("/usr/lib"), folder / "drivers/usr/lib"
+    names = {(device / "device/driver/module").resolve().name
+             for device in Path("/sys/class/net").iterdir() if (device / "device/driver/module").exists()}
+    files: set[Path] = set()
+    for name in names:
+        for line in answer("modprobe", "--show-depends", name).splitlines():
+            if line.startswith("insmod "):
+                module = Path(line.split()[1])
+                files.add(system / module.relative_to("/lib"))
+                for firmware in answer("modinfo", "-F", "firmware", str(module)).split():
+                    files.update((system / "firmware").glob(f"{glob.escape(firmware)}*"))
+    if not files:
+        return
+    if sum(file.stat().st_size for file in files) > MOST_DRIVERS:
+        print("the network's drivers are too large to keep")
+        return
+    lists = system / "modules" / release
+    files.update(lists / name for name in ("modules.order", "modules.builtin", "modules.builtin.modinfo"))
+    for file in files:
+        target = kept / file.relative_to(system)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(file, target)
+    subprocess.run(["depmod", "-b", str(folder / "drivers/usr"), release], check=True)
+    print(f"the drivers of {', '.join(sorted(names))} saved")
 
 
 def settings(name: str) -> dict[str, list[str]]:
@@ -222,6 +254,7 @@ def main() -> None:
     (folder.parent / "boot").write_text(answer("findmnt", "-no", "UUID", "/boot").strip())
     if ssh_is_open() and people(fresh):
         wifi(fresh)
+        drivers(fresh)
         for key in Path("/etc/ssh").glob("ssh_host_*_key"):
             shutil.copyfile(key, fresh / key.name)
         (fresh / "hostname").write_text(socket.gethostname())

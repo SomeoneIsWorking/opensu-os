@@ -112,15 +112,18 @@ ssh_off() {
     rm -f "$run/way-in-alive"
 }
 
-# In the initramfs udev knows only the drivers the initramfs carries: a network device's own comes from the system's folder.
+# In the initramfs udev knows only the drivers the initramfs carries: a network device's own comes from the system's folder, wherever
+# that is mounted by now, or from what way-in-save kept, where the system is broken.
 load_drivers() {
     [[ -e $host/etc/initrd-release ]] || return 0
     local base device root
-    for root in $host/sysroot $host/sysroot/ostree/deploy/*/deploy/*.0; do
+    for root in $host/sysroot $host/sysroot/ostree/deploy/*/deploy/*.0 /disk/ostree/deploy/*/deploy/*.0 /saved/drivers; do
         [[ -d $root/usr/lib/modules/$(uname -r) ]] && base=$root && break
     done
     [[ -v base ]] || return 0
-    printf '%s' "${base#"$host"}/usr/lib/firmware" >/sys/module/firmware_class/parameters/path
+    # As the kernel sees it, from outside.
+    if [[ $base == "$host"/* ]]; then root=${base#"$host"}; else root=$tree$base; fi
+    printf '%s' "$root/usr/lib/firmware" >/sys/module/firmware_class/parameters/path
     for device in /sys/bus/pci/devices/* /sys/bus/usb/devices/*:*; do
         [[ -e $device/driver || ! -r $device/modalias ]] && continue
         [[ $device == */pci/* && $(<"$device/class") != 0x02* ]] && continue

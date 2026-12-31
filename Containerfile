@@ -164,6 +164,10 @@ COPY vendor/xone/install/udev.rules /usr/lib/udev/rules.d/70-xone.rules
 COPY --chmod=0755 vendor/xone/pairing/xone-pair.sh /usr/bin/xone-pair
 COPY vendor/xone/pairing/xone-pair.desktop /usr/share/applications/xone-pair.desktop
 COPY system_files/ /
+# openSU's root helper, of the openSU this image is built with, for the machine's administrators.
+COPY --chmod=0755 vendor/opensu/packaging/opensu-root-helper.sh /usr/libexec/opensu-root-helper
+RUN echo '%wheel ALL=(root) NOPASSWD: /usr/libexec/opensu-root-helper' >/etc/sudoers.d/zz-opensu-image-helper \
+    && chmod 0440 /etc/sudoers.d/zz-opensu-image-helper && visudo -cf /etc/sudoers.d/zz-opensu-image-helper
 # openSU's look: its look-and-feel package, colour scheme, wallpaper and the launcher's mark.
 COPY --from=look /out/ /
 COPY look/org.opensu.os.desktop /usr/share/plasma/look-and-feel/org.opensu.os.desktop

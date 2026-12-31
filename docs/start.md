@@ -30,7 +30,8 @@ good start it writes today's people into the older system's `/etc`.
 `way-in/make-tree` from the image's own programs) into a tmpfs at `/run/opensu-os/way-in` and stays there under a changed root,
 until the system takes over, where systemd starts it again within a second. (Carried over, it would keep the kernel's
 SELinux label, which may neither run its programs nor open its sockets.) It reads nothing of the installed system but `/sysroot/opensu-os/way-in`, which `way-in-save` writes
-at each good start: networks, ssh host keys, people and their keys, 0700 root.
+at each good start: networks, ssh host keys, people and their keys, and the network devices' drivers and firmware (up to 40 MB), 0700 root. The
+drivers come from the system's own folder where it still has them.
 
 - It opens nothing where `sshd` is off or the firewall refuses ssh. Only keys count. Somebody who is root today without a password is
   root there; somebody who becomes root by their password does it with `su - NAME-root`; anybody else is not let in.
