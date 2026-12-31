@@ -82,7 +82,8 @@ def send(args: argparse.Namespace) -> None:
         sys.exit(f"cannot stage it without a password; on {args.host} run:\n"
                  f"  sudo bootc switch --transport oci ~/{LAYOUT_NAME}  (or sudo bootc upgrade when that "
                  "is already its origin)")
-    print(f"Staged on {args.host}; it boots at the next reboot (the running deployment stays as the rollback).")
+    print(f"Staged on {args.host}; it boots at the next restart (`restart_host.py run {args.host}`); "
+          "the running deployment stays as the rollback.")
 
 
 def main() -> None:

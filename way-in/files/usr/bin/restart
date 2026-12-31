@@ -1,0 +1,4 @@
+#!/usr/bin/bash
+sync
+export SYSTEMD_IGNORE_CHROOT=1
+exec systemctl --no-wall reboot "$@"

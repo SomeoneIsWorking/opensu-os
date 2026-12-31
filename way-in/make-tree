@@ -1,0 +1,37 @@
+#!/usr/bin/bash
+# Makes the way in's small system (plan 37) from the image's own programs: make-tree OUT.tar
+set -eu
+here=$(dirname "$0")
+tree=$(mktemp -d)
+mkdir -p "$tree"/{etc/ssh,usr/bin,usr/lib64,usr/share/empty.sshd,var}
+ln -s usr/bin "$tree/bin"
+ln -s usr/bin "$tree/sbin"
+ln -s bin "$tree/usr/sbin"
+ln -s usr/lib "$tree/lib"
+ln -s usr/lib64 "$tree/lib64"
+ln -s ../run "$tree/var/run"
+/usr/lib/dracut/dracut-install -D "$tree" -l -a \
+    /usr/bin/{bash,ip,sshd,ssh-keygen,wpa_supplicant,wpa_cli,journalctl,systemctl,nsenter,mount,umount,findmnt,btrfs,kmod,busybox,awk,sed,less,date,readlink,setfont,grub2-editenv,start-screen} \
+    /usr/libexec/openssh/{sshd-session,sshd-auth} \
+    /usr/lib64/{libzstd.so.1,liblz4.so.1,liblzma.so.5,libpcre2-8.so.0} \
+    /usr/lib64/ossl-modules/legacy.so \
+    /usr/share/terminfo/x/{xterm,xterm-256color} /usr/share/terminfo/l/linux
+mkdir -p "$tree/usr/share/consolefonts"
+cp /usr/lib/kbd/consolefonts/latarcyrheb-sun32.psfu.gz "$tree/usr/share/consolefonts/"
+ln -sf kmod "$tree/usr/bin/modprobe"
+# busybox answers for everything small that has no program of its own here.
+for applet in $(busybox --list); do
+    [ -e "$tree/usr/bin/$applet" ] || ln -s busybox "$tree/usr/bin/$applet"
+done
+cp -r "$here/files/." "$tree/"
+cp /usr/libexec/opensu-os/way-in "$tree/way-in"
+# su's root bit, for a person who becomes root by their password.
+cp "$tree/usr/bin/busybox" "$tree/usr/bin/su.new"
+mv -f "$tree/usr/bin/su.new" "$tree/usr/bin/su"
+chmod 4755 "$tree/usr/bin/su"
+# mktemp keeps it to root, and who signs in by name is not.
+chmod 755 "$tree"
+chmod -R go-w "$tree"
+tar --owner=0 --group=0 --numeric-owner --sort=name --mtime=@0 -C "$tree" -cf "$1" .
+rm -rf "${tree:?}"
+ls -l "$1"

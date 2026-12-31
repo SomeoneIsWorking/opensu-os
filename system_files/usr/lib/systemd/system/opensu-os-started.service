@@ -1,0 +1,11 @@
+[Unit]
+Description=Note that the start is over
+After=multi-user.target opensu-os-splash-end.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/opensu-os/way-in over
+
+[Install]
+WantedBy=multi-user.target

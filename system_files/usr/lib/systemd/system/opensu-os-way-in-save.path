@@ -1,0 +1,5 @@
+[Unit]
+Description=Save the way in's networks when one is added or changed
+
+[Path]
+PathChanged=/etc/NetworkManager/system-connections

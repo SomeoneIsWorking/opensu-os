@@ -1,0 +1,114 @@
+#!/usr/bin/python3 -I
+"""Tell the boot menu that this start is good (plan 37), so that failed ones after it can be counted.
+
+    start-good
+
+GRUB counts starts that never got here: the third in a row makes it start the older system instead. When that has
+happened, the older system stays the one that starts, the image that failed is remembered so that openSU's updater does
+not bring it back, and what the failed starts said is kept in /var/lib/opensu-os/failed-starts.txt.
+The older system then has to know today's people: they are written into its /etc.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+STARTS = 3
+PEOPLE = range(1000, 60000)
+
+
+def answer(*command: str) -> str:
+    return subprocess.run(command, capture_output=True, text=True, check=True).stdout
+
+
+def lines(path: Path) -> list[str]:
+    return path.read_text().splitlines() if path.is_file() else []
+
+
+def rewrite(path: Path, content: list[str]) -> bool:
+    """In place, which keeps its owner, mode and label."""
+    if lines(path) == content:
+        return False
+    with path.open("r+") as file:
+        file.write("".join(f"{line}\n" for line in content))
+        file.truncate()
+    return True
+
+
+def person(line: str) -> bool:
+    fields = line.split(":")
+    return len(fields) > 2 and fields[2].isdigit() and int(fields[2]) in PEOPLE
+
+
+def carry_people(now: Path, older: Path) -> None:
+    """The people of `now`, an /etc, replace those of `older`; each keeps its own system accounts."""
+    today = [line for line in lines(now / "passwd") if person(line)]
+    if not today or not (older / "passwd").is_file():
+        return
+    names = {line.split(":")[0] for line in today}
+    before = {line.split(":")[0] for line in lines(older / "passwd") if person(line)}
+    gone = names | before
+    rewrite(older / "passwd", [line for line in lines(older / "passwd") if not person(line)] + today)
+    for file in ("shadow", "subuid", "subgid"):
+        if (older / file).is_file():
+            kept = [line for line in lines(older / file) if line.split(":")[0] not in gone]
+            rewrite(older / file, kept + [line for line in lines(now / file) if line.split(":")[0] in names])
+    for file in ("group", "gshadow"):
+        if not (older / file).is_file():
+            continue
+        current = {line.split(":")[0]: line.split(":") for line in lines(now / file)}
+        content = []
+        for line in lines(older / file):
+            fields = line.split(":")
+            if fields[0] in gone or (file == "group" and person(line)):
+                continue
+            members = [name for name in fields[3].split(",") if name and name not in gone]
+            members += [name for name in current.get(fields[0], ["", "", "", ""])[3].split(",") if name in names]
+            content.append(":".join([*fields[:3], ",".join(members)]))
+        groups = {line.split(":")[0] for line in lines(now / "group") if person(line)}
+        content += [":".join(fields) for name, fields in current.items() if name in groups]
+        rewrite(older / file, content)
+
+
+def etc_of(entry: dict | None) -> Path | None:
+    ostree = (entry or {}).get("ostree")
+    if not ostree:
+        return None
+    return Path(f"/sysroot/ostree/deploy/{ostree['stateroot']}/deploy/{ostree['checksum']}.{ostree['deploySerial']}/etc")
+
+
+def digest(entry: dict | None) -> str:
+    return ((entry or {}).get("image") or {}).get("imageDigest", "")
+
+
+def main() -> None:
+    if sys.argv[1:] in (["-h"], ["--help"]):
+        print(__doc__)
+        return
+    # Read-only in the system; the unit's own mounts let this process alone change it.
+    subprocess.run(["mount", "-o", "remount,bind,rw", "/sysroot"], check=True)
+    status = json.loads(answer("bootc", "status", "--format=json"))["status"]
+    kept = Path("/var/lib/opensu-os")
+    kept.mkdir(parents=True, exist_ok=True)
+    failed = kept / "failed-image"
+    if "boot_counter=-1" in answer("grub2-editenv", "-", "list").splitlines():
+        # The menu fell back: what it counted out is the entry it would otherwise have started.
+        failed.write_text(f"{digest(status.get('rollback'))}\n")
+        journal = subprocess.run(
+            ["journalctl", "--no-pager", "-o", "short-iso", "-n", "400", "-p", "err", "--boot=-1"],
+            capture_output=True, text=True, check=False).stdout
+        (kept / "failed-starts.txt").write_text(journal)
+        print("the newer system failed to start three times; this one stays")
+        subprocess.run(["bootc", "rollback"], check=True)
+    older = etc_of(status.get("rollback"))
+    if older and older.is_dir():
+        carry_people(Path("/etc"), older)
+    Path("/sysroot/opensu-os/starting").unlink(missing_ok=True)
+    subprocess.run(["grub2-editenv", "-", "set", "boot_success=1", f"boot_counter={STARTS - 1}"], check=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,45 @@
+#!/usr/bin/bash
+# Asleep, the battery drains with nobody watching: wake to look at it, and power off before it is empty (issue 39).
+# Drain asleep is taken from the last sleep, 3 % an hour until one is known.
+set -u
+alarm=/sys/class/rtc/rtc0/wakealarm
+state=/run/opensu-os/battery-asleep
+floor=12
+
+for supply in /sys/class/power_supply/*; do
+    [[ $(<"$supply/type") == Battery && $(cat "$supply/scope" 2>/dev/null) != Device ]] && battery=$supply && break
+done
+[[ -v battery && -w $alarm ]] || exit 0
+now=$(printf '%(%s)T')
+charge=$(<"$battery/capacity")
+
+case ${1:-} in
+pre)
+    [[ $(<"$battery/status") == Discharging && -z $(<"$alarm") ]] || exit 0
+    drain=300
+    [[ -r $state.drain ]] && drain=$(<"$state.drain")
+    seconds=$(((charge - floor) * 360000 / drain))
+    ((seconds < 600)) && seconds=600
+    mkdir -p "${state%/*}"
+    echo "$((now + seconds)) $now $charge" >"$state"
+    echo "$((now + seconds))" >"$alarm"
+    ;;
+post)
+    [[ -r $state ]] || exit 0
+    read -r due from before <"$state"
+    rm -f "$state"
+    echo 0 >"$alarm"
+    # In hundredths of a percent per hour, from an hour's sleep or more.
+    if ((now - from >= 3600 && before > charge)); then
+        echo "$(((before - charge) * 360000 / (now - from)))" >"$state.drain"
+    fi
+    ((now >= due - 5)) && [[ $(<"$battery/status") == Discharging ]] || exit 0
+    if ((charge <= floor)); then
+        echo "opensu-os: the battery is at $charge %, powering off"
+        systemctl poweroff --no-block
+    else
+        # logind takes no new sleep before it has ended this one.
+        systemd-run --collect --on-active=5 systemctl suspend
+    fi
+    ;;
+esac

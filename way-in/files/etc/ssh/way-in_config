@@ -1,0 +1,18 @@
+Port 22
+HostKey /saved/ssh_host_ed25519_key
+HostKey /saved/ssh_host_ecdsa_key
+HostKey /saved/ssh_host_rsa_key
+AuthorizedKeysFile /saved/keys/%u
+AuthenticationMethods publickey
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin prohibit-password
+UsePAM no
+UseDNS no
+AllowTcpForwarding no
+X11Forwarding no
+PrintMotd no
+PidFile none
+Subsystem sftp internal-sftp
+SetEnv SYSTEMD_IGNORE_CHROOT=1

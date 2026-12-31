@@ -1,0 +1,70 @@
+#!/usr/bin/bash
+# What failed, in words a person can pass on. `why page` writes it as start-screen's page.
+#   why [page] [START]   START as journalctl's -b takes it: 0 this one, -1 the last
+page=''
+[[ ${1:-} == page ]] && page=1 && shift
+start=${1:-0}
+code=''
+line() { # kind, name, text
+    if [[ -n $page ]]; then printf '%s %s\t%s\n' "$@"; else printf '%-20s %s\n' "$2" "$3"; fi
+}
+said() { log -b "$start" --no-pager -o cat "$@" 2>/dev/null; }
+
+while read -r times unit; do
+    line bad "$unit" "took too long$( ((times > 1)) && echo ", ended $times times")"
+    code+=" $unit timeout x$times."
+done < <(said -g 'operation timed out' | sed -nE 's/^([^ ]+)\.service: .*/\1/p' | sort | uniq -c | sort -rn | head -5)
+# The way in ends itself at the switch to the system.
+while read -r times unit result; do
+    line bad "$unit" "failed ($result)$( ((times > 1)) && echo ", $times times")"
+    code+=" $unit $result x$times."
+done < <(said -g "Failed with result '" | sed -nE "/'timeout'/d; /^opensu-os-way-in\.service/d; s/^([^ ]+)\.service: Failed with result '([^']+)'.*/\1 \2/p" | sort | uniq -c | sort -rn | head -5)
+if [[ $start == 0 ]]; then
+    waiting=$(timeout 5 systemctl list-jobs --no-legend --no-pager 2>/dev/null | awk '$4 == "running" {printf "%s ", $2}')
+    [[ -n $waiting ]] && line fact "Waiting for" "$waiting"
+fi
+
+from=${EPOCHREALTIME/[^0-9]/}
+for ((i = 0; i < 5000; i++)); do :; done
+took=$((${EPOCHREALTIME/[^0-9]/} - from))
+clock=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2>/dev/null)
+crawled=$(said -k -g 'opensu-os: the processor crawls' | tail -1)
+if ((took >= 80000)); then
+    line bad Processor "far slower than normal${clock:+, at $((clock / 1000)) MHz}, held down by the firmware"
+    code+=" processor ${took}us${clock:+ $((clock / 1000))MHz}."
+    crawls=1
+elif [[ -n $crawled ]]; then
+    line bad Processor "was far slower than normal in that start, is normal now"
+    code+=" processor was slow."
+else
+    line fact Processor "normal speed"
+fi
+for supply in /sys/class/power_supply/*; do
+    [[ -e $supply/type ]] || continue
+    case $(<"$supply/type") in
+    Battery)
+        [[ -e $supply/scope && $(<"$supply/scope") == Device ]] && continue
+        line fact Battery "$(<"$supply/capacity") %, $(tr '[:upper:]' '[:lower:]' <"$supply/status")"
+        code+=" battery $(<"$supply/capacity")% $(<"$supply/status")."
+        ;;
+    esac
+done
+errors=$(btrfs device stats /disk 2>/dev/null | awk '{sum += $2} END {print sum + 0}')
+bad=$(said -k -g 'I/O error|critical medium error' | wc -l)
+if ((errors + bad)); then
+    line bad Disk "$((errors + bad)) errors: copy what matters off it"
+    code+=" disk errors $errors/$bad."
+else
+    line fact Disk "no errors"
+fi
+if [[ -v crawls ]]; then
+    if [[ -n $page ]]; then echo gap; echo "title What helps"; else echo; fi
+    echo "${page:+text }Unplug the charger, hold the power button for 40 seconds, wait a minute, plug the charger in and start again."
+fi
+[[ -n $page ]] && echo "code openSU OS $(uname -r).$code"
+if [[ -z $page ]]; then
+    echo
+    echo "starts:"
+    log --list-boots --no-pager 2>/dev/null | tail -5
+fi
+exit 0

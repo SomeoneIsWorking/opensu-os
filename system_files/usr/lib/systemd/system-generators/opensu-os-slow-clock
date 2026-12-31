@@ -1,0 +1,21 @@
+#!/usr/bin/bash
+# Lifts systemd's time limits and watchdogs when the processor crawls (issue 38). systemd runs it before any unit.
+# 5000 empty loops take 10 ms on a ROG Ally, 350 ms when its firmware holds the clock down.
+slow_us=80000
+
+for try in 1 2 3; do
+    from=${EPOCHREALTIME/[^0-9]/}
+    for ((i = 0; i < 5000; i++)); do :; done
+    took=$((${EPOCHREALTIME/[^0-9]/} - from))
+    ((took < slow_us)) && exit 0
+done
+
+for kind in service socket mount swap; do
+    mkdir -p "$1/$kind.d"
+    printf '[%s]\nTimeoutSec=infinity\n' "${kind^}" >"$1/$kind.d/50-opensu-os-slow-clock.conf"
+done
+printf 'TimeoutAbortSec=infinity\nWatchdogSec=0\n' >>"$1/service.d/50-opensu-os-slow-clock.conf"
+mkdir -p "$1/device.d"
+printf '[Unit]\nJobRunningTimeoutSec=infinity\n' >"$1/device.d/50-opensu-os-slow-clock.conf"
+[[ -w /dev/kmsg ]] && echo "opensu-os: the processor crawls ($took us for a 10 ms loop), time limits lifted" >/dev/kmsg
+exit 0

@@ -1,0 +1,121 @@
+#!/usr/bin/bash
+# The start's own menu and its Repair page (plan 37), on the machine's screen.
+#   start-menu ask       after a start that failed: start, the older system, repair, off
+#   start-menu waiting   while a start takes too long: why, and what can be done
+page=/run/opensu-os/page
+console=/dev/tty1
+
+# The deployment this start is not of, the newest of them.
+older() {
+    local now deployment
+    now=$(readlink -f "/disk$(sed -nE 's/.*\bostree=([^ ]+).*/\1/p' /proc/cmdline)")
+    for deployment in $(ls -td /disk/ostree/deploy/*/deploy/*.[0-9]); do
+        [[ ${deployment#/disk} == "${now#/disk}" || ! -d $deployment/usr ]] && continue
+        echo "$deployment"
+        return
+    done
+}
+
+head_of() {
+    echo "title openSU OS${1:+   $1}"
+    echo gap
+}
+
+choices() {
+    local other
+    other=$(older)
+    printf 'choice %s\t%s\t%s\n' "$1" "$2" ""
+    [[ -n $other ]] && printf 'choice older\tStart the older system\tinstalled %s\n' "$(date -r "$other" '+%-d %B')"
+    [[ ${3:-} == repair ]] && printf 'choice repair\tRepair\tnetwork and remote sign-in only\n'
+    printf 'choice off\tTurn off\t\n'
+}
+
+network() {
+    local address name
+    [[ -s /saved/users ]] || { printf 'fact Remote sign-in\toff on this machine\n'; return; }
+    read -r name _ </saved/users
+    address=$(ip -4 -o addr show scope global | awk '{sub("/.*", "", $4); print $4; exit}')
+    if [[ -n $address ]]; then
+        printf 'fact Remote sign-in\tssh %s@%s\n' "$name" "$address"
+    else
+        printf 'fact Remote sign-in\twaits for a network\n'
+    fi
+}
+
+show() {
+    [[ -e /run/plymouth/pid ]] && kill "$(</run/plymouth/pid)" 2>/dev/null
+    chvt 1
+    setfont /usr/share/consolefonts/latarcyrheb-sun32.psfu.gz -C "$console" 2>/dev/null
+    start-screen "$page" "$@" <"$console" 2>"$console"
+}
+
+act() {
+    case $1 in
+    again) sync; systemctl --no-wall reboot --force ;;
+    off) sync; systemctl --no-wall poweroff --force ;;
+    older)
+        # Two failed starts counted out are what makes the boot menu start the older system.
+        mkdir -p /boot
+        mount "UUID=$(</disk/opensu-os/boot)" /boot 2>/dev/null || mount --bind /disk/boot /boot
+        grub2-editenv /boot/grub2/grubenv set boot_success=0 boot_counter=0
+        umount /boot
+        sync
+        systemctl --no-wall reboot --force
+        ;;
+    esac
+    sleep infinity
+}
+
+repair() {
+    local again=$1 word
+    while :; do
+        {
+            head_of Repair
+            why page "$start"
+            echo gap
+            network
+            choices "$again" "$2"
+        } >"$page.new"
+        mv "$page.new" "$page"
+        [[ -n ${watcher:-} ]] || { while sleep 5; do refresh "$@"; done & watcher=$!; }
+        word=$(show)
+        [[ $word == wait ]] && continue
+        kill "$watcher"
+        act "$word"
+    done
+}
+
+# The page again with the address there is now; start-screen reads it anew.
+refresh() {
+    { grep -vE '^fact Remote sign-in' "$page" | sed '/^choice/,$d'; network; grep '^choice' "$page"; } >"$page.next" && mv "$page.next" "$page"
+}
+
+case ${1:-} in
+ask)
+    start=-1
+    if [[ -e /run/opensu-os/last-start-failed ]]; then
+        {
+            head_of
+            echo "title The last start did not finish"
+            echo gap
+            why page -1 | grep -E '^bad'
+            choices start Start repair
+        } >"$page"
+        word=$(show 10)
+    else
+        { head_of; choices start Start repair; } >"$page"
+        word=$(show)
+    fi
+    [[ $word == start || -z $word ]] && exit 0
+    [[ $word == repair ]] && repair again "Start again"
+    act "$word"
+    ;;
+waiting)
+    start=0
+    repair again "Start again"
+    ;;
+*)
+    echo "usage: start-menu ask|waiting" >&2
+    exit 2
+    ;;
+esac

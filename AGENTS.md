@@ -9,9 +9,11 @@
 - `vendor/xone` is the player's xone fork, pinned by revision.
 - `docs/project-goals.md`, `docs/project-state.md` and `docs/codemap.md` are the records.
 - The Ally (`ssh ally`) is the family's and stays on: agents never power it off, cold-boot it or
-  use `rtcwake` on it; a cold boot needs the user's hand. A normal reboot into a staged image needs
-  no go while the Ally is idle: openSU's `GET http://127.0.0.1:7311/state` shows no `inGame`,
-  `launching`, `remotePlay` or remote guests.
+  use `rtcwake` on it; a cold boot needs the user's hand. A restart into a staged image goes
+  only through re-harness `restart_host.py run ally`, which refuses one that may not come back, and only while
+  openSU's `GET http://127.0.0.1:7311/state` shows no `inGame`, `launching`, `remotePlay` or remote guests.
+- A change of how the machine starts reaches the Ally only after `tools.disk_vm proof` passes on an installed
+  image and the user has said yes (`docs/start.md`).
 - While an agent works on the Ally, `agents-keep-awake.service`, an enabled user unit in
   `~/.config/systemd/user` (a `systemd-inhibit --what=sleep` block, so the screen still dims),
   keeps it from sleeping across reboots. The agent enables it when its work on the Ally starts and

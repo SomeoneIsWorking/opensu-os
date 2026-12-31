@@ -1,0 +1,14 @@
+export PATH=/usr/bin PS1='way-in \w# ' HOME=${HOME:-/root} SYSTEMD_IGNORE_CHROOT=1
+[[ $TERM == linux || -e /usr/share/terminfo/${TERM:0:1}/$TERM ]] || export TERM=xterm-256color
+if [[ $- == *i* ]]; then
+    cat <<'TEXT'
+openSU OS did not finish its start. This is a small system of its own beside it, running from memory.
+  why       what failed, in this start and the ones before
+  log       the journal; takes journalctl's options, such as: log -b -1 -p err
+  system    a shell in the machine's own system
+  restart   restart the machine
+TEXT
+    if [[ $EUID != 0 ]]; then
+        echo "  su - $USER-root    become root with the machine's password"
+    fi
+fi

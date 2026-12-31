@@ -1,0 +1,22 @@
+#!/usr/bin/bash
+# The machine's journal: this start's from memory as well, and the disk's.
+shopt -s nullglob
+folders=()
+for folder in /run/log/journal /proc/1/root/var/log/journal; do
+    [[ -d $folder ]] && folders+=("$folder")
+done
+if [[ -e /proc/1/root/etc/initrd-release ]]; then
+    for folder in /proc/1/root/sysroot/{var,ostree/deploy/*/var}/log/journal /proc/1/root/sysroot/sysroot/{var,ostree/deploy/*/var}/log/journal; do
+        folders+=("$folder")
+    done
+fi
+files=()
+for folder in "${folders[@]}"; do
+    for file in "$folder"/*/*.journal; do
+        files+=(--file "$file")
+    done
+done
+for file in /disk/opensu-os/journal/*/*.journal; do
+    [[ -e $file ]] && files+=(--file "$file")
+done
+exec journalctl --no-hostname "${files[@]}" "$@"

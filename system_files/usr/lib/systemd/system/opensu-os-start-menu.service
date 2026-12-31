@@ -1,0 +1,13 @@
+[Unit]
+Description=Ask what to start, after a start that failed or with a volume key held
+DefaultDependencies=no
+ConditionPathExists=/etc/initrd-release
+Wants=opensu-os-way-in.service
+After=opensu-os-way-in.service sysroot.mount
+Before=ostree-prepare-root.service initrd-root-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=infinity
+ExecStart=-/usr/libexec/opensu-os/way-in menu

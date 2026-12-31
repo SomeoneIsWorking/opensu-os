@@ -1,12 +1,12 @@
 """Boot the built image in a hidden VM: read-only from one disk, a throwaway player signed in, its screen photographed.
 
     python -m tools.vm make --probe FILE [--add FOLDER=/PATH ...]
-    python -m tools.vm boot --seconds N [--power SECONDS] [-- KERNEL ARGUMENT ...]
+    python -m tools.vm boot --seconds N [--power SECONDS] [--cpu PERCENT] [-- KERNEL ARGUMENT ...]
 
 make  puts the image, a player without a password and the probe on the disk scratch/vm/root.erofs.
 boot  starts it with no window, sound or network. The probe runs as root from early boot and what it prints is
       scratch/vm/probe.txt; the screen is scratch/vm/shots/<tenths of a second>.png, twice a second. --power presses
-      the power button.
+      the power button. --cpu gives the VM that share of one processor, as a clock held down by the firmware does.
 """
 
 from __future__ import annotations
@@ -74,7 +74,7 @@ def make(args: argparse.Namespace) -> None:
 class Machine:
     """A running VM, spoken to over QMP."""
 
-    def __init__(self, arguments: list[str]) -> None:
+    def __init__(self, arguments: list[str], cpu: int | None = None) -> None:
         control = WORK / "qmp"
         control.unlink(missing_ok=True)
         command = ["qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-smp", "4", "-m", "3300", "-display", "none",
@@ -85,6 +85,9 @@ class Machine:
                    "-append", " ".join(["root=/dev/vda", "rootfstype=erofs", "ro", "systemd.volatile=overlay",
                                         *arguments]),
                    "-qmp", f"unix:{control},server=on,wait=off"]
+        if cpu is not None:
+            command = ["systemd-run", "--user", "--scope", "--quiet", "-p", f"CPUQuota={cpu}%",
+                       "-p", "CPUQuotaPeriodSec=10ms", *command]
         self.process = subprocess.Popen(command)
         self.events: list[str] = []
         channel = socket.socket(socket.AF_UNIX)
@@ -126,7 +129,7 @@ def boot(args: argparse.Namespace) -> None:
     shots = WORK / "shots"
     shutil.rmtree(shots, ignore_errors=True)
     shots.mkdir()
-    machine = Machine(args.argument)
+    machine = Machine(args.argument, args.cpu)
     try:
         started = time.monotonic()
         pressed = args.power is None
@@ -159,6 +162,7 @@ def main() -> None:
     booter = parts.add_parser("boot", help="boot the disk hidden and photograph it")
     booter.add_argument("--seconds", type=float, required=True)
     booter.add_argument("--power", type=float, metavar="SECONDS", help="press the power button then")
+    booter.add_argument("--cpu", type=int, metavar="PERCENT", help="the VM's share of one processor")
     booter.add_argument("argument", nargs="*", help="kernel arguments")
     booter.set_defaults(action=boot)
     args = parser.parse_args()

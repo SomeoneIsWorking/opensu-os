@@ -1,0 +1,348 @@
+#!/usr/bin/bash
+# Network and ssh for a machine whose start fails (plan 37): its own small system in memory, which needs nothing of the
+# installed one but what way-in-save left on the disk.
+#   way-in start   unpacks it and stays in it (opensu-os-way-in.service, in the initramfs and again in the system)
+#   way-in stay    the part that stays, run inside it
+#   way-in menu    after a start that failed, or with a volume key held: asks what to start, before the system is
+#   way-in yield   asks it to let the network go, for NetworkManager, and waits until it has
+#   way-in over    the start is over: hands ssh to the system's own sshd
+#   way-in clean   takes it down
+set -u
+shopt -s nullglob
+run=/run/opensu-os
+tree=$run/way-in
+# systemctl does nothing under a changed root unless told to; the same is set for who signs in (way-in_config).
+export SYSTEMD_IGNORE_CHROOT=1
+
+say() {
+    echo "$*"
+}
+
+# The initramfs has no mountpoint program.
+mounted() {
+    [[ $(</proc/self/mounts) == *" $tree "* ]]
+}
+
+start() {
+    if ! mounted; then
+        mkdir -p "$tree"
+        mount -t tmpfs -o mode=0755,size=128M opensu-os-way-in "$tree" || exit 1
+        busybox tar -xf /usr/lib/opensu-os/way-in.tar -C "$tree" || exit 1
+        mkdir -p "$tree"/{proc,sys,dev,run,tmp,saved,root}
+        # Slaves: taking these away again must not take the system's own /dev/shm or /run/user with them.
+        mount --bind --make-slave /proc "$tree/proc"
+        # Without /sys/fs/selinux: a sign-in here takes no context from the installed system's policy.
+        mount --bind --make-slave /sys "$tree/sys"
+        mount --rbind --make-rslave /dev "$tree/dev"
+        mount --bind --make-slave /run "$tree/run"
+    fi
+    exec busybox chroot "$tree" /usr/bin/bash /way-in stay
+}
+
+# --- inside ---
+
+host=/proc/1/root
+declare -A clients=()
+wifi=() sshd='' ours=0 forced=0 since_nm=0 next_copy=40 tell_at=180 screen=''
+
+# Needs no program: a loop that cannot run one would spin.
+pause() {
+    read -r -t "$1" -u "$never"
+}
+
+# The disk's own root on /disk: it is /sysroot at first and in the system, /sysroot/sysroot between.
+find_disk() {
+    local from
+    [[ -d /disk/ostree/deploy ]] && return
+    for from in $host/sysroot $host/sysroot/sysroot; do
+        [[ -d $from/ostree/deploy ]] || continue
+        mkdir -p /disk
+        mount --bind "$from" /disk && mount -o remount,bind,rw /disk
+        return
+    done
+    return 1
+}
+
+# start-good takes the mark away again: one still there says that the last start never got so far.
+mark_start() {
+    local mark=/disk/opensu-os/starting
+    [[ -e $host/etc/initrd-release ]] || return 0
+    [[ -e $mark ]] && touch "$run/last-start-failed"
+    mkdir -p -m 700 /disk/opensu-os && cp /proc/sys/kernel/random/boot_id "$mark"
+}
+
+# The names that may sign in, each with its keys: root's equal, or a person who becomes root by their password.
+make_users() {
+    local name kind uid hash readers=''
+    printf 'root:x:0:0::/root:/usr/bin/bash\nsshd:x:74:74::/usr/share/empty.sshd:/bin/false\n' >/etc/passwd
+    printf 'root:x:0:\nsshd:x:74:\n' >/etc/group
+    (umask 077 && printf 'root:*:1::::::\nsshd:*:1::::::\n' >/etc/shadow)
+    while IFS=' ' read -r name kind uid hash; do
+        if [[ $kind == root ]]; then
+            [[ $name == root ]] && continue
+            echo "$name:x:0:0::/root:/usr/bin/bash" >>/etc/passwd
+            echo "$name:*:1::::::" >>/etc/shadow
+        else
+            mkdir -p "/home/$name"
+            echo "$name:x:$uid:$uid::/home/$name:/usr/bin/bash" >>/etc/passwd
+            echo "$name:x:$uid:" >>/etc/group
+            echo "$name:*:1::::::" >>/etc/shadow
+            echo "$name-root:x:0:0::/root:/usr/bin/bash" >>/etc/passwd
+            echo "$name-root:$hash:1::::::" >>/etc/shadow
+            chown "$uid:$uid" "/home/$name"
+            readers+=${readers:+,}$name
+        fi
+    done </saved/users
+    # Who may become root reads the journal without, as in the system.
+    [[ -n $readers ]] && echo "systemd-journal:x:$(stat -c %g /run/log/journal):$readers" >>/etc/group
+    chmod 755 /saved /saved/keys
+    chmod 644 /saved/keys/*
+}
+
+ssh_on() {
+    [[ -n $sshd ]] && kill -0 "$sshd" 2>/dev/null && return
+    /usr/bin/sshd -D -e -f /etc/ssh/way-in_config &
+    sshd=$!
+    touch "$run/way-in-alive"
+}
+
+ssh_off() {
+    [[ -n $sshd ]] && kill "$sshd" 2>/dev/null
+    sshd=''
+    rm -f "$run/way-in-alive"
+}
+
+# In the initramfs udev knows only the drivers the initramfs carries: a network device's own comes from the system's folder.
+load_drivers() {
+    [[ -e $host/etc/initrd-release ]] || return 0
+    local base device root
+    for root in $host/sysroot $host/sysroot/ostree/deploy/*/deploy/*.0; do
+        [[ -d $root/usr/lib/modules/$(uname -r) ]] && base=$root && break
+    done
+    [[ -v base ]] || return 0
+    printf '%s' "${base#"$host"}/usr/lib/firmware" >/sys/module/firmware_class/parameters/path
+    for device in /sys/bus/pci/devices/* /sys/bus/usb/devices/*:*; do
+        [[ -e $device/driver || ! -r $device/modalias ]] && continue
+        [[ $device == */pci/* && $(<"$device/class") != 0x02* ]] && continue
+        modprobe -q -d "$base/usr" "$(<"$device/modalias")"
+    done
+}
+
+network_on() {
+    local path name
+    load_drivers
+    for path in /sys/class/net/*; do
+        [[ -e $path/device ]] || continue
+        name=${path##*/}
+        if [[ -v clients[$name] ]] && kill -0 "${clients[$name]}" 2>/dev/null; then
+            continue
+        fi
+        if [[ -e $path/phy80211 ]]; then
+            [[ -s /saved/wifi.conf ]] || continue
+            [[ -r /saved/wifi-address ]] && ip link set "$name" address "$(</saved/wifi-address)"
+            rfkill_off
+            wpa_supplicant -i "$name" -c /saved/wifi.conf &
+            wifi+=($!)
+        fi
+        ip link set "$name" up
+        busybox udhcpc -f -i "$name" -s /way-in-dhcp -t 5 -T 2 -A 3 -x "hostname:$(</saved/hostname)" >/dev/null &
+        clients[$name]=$!
+    done
+    ours=1
+    touch "$run/way-in-online"
+}
+
+rfkill_off() {
+    local block
+    for block in /sys/class/rfkill/*; do
+        [[ $(<"$block/type") == wlan ]] && echo 0 >"$block/soft"
+    done
+}
+
+network_off() {
+    ((${#clients[@]} + ${#wifi[@]})) && kill "${clients[@]}" "${wifi[@]}" 2>/dev/null
+    wait "${clients[@]}" "${wifi[@]}" 2>/dev/null
+    clients=() wifi=() ours=0
+    rm -f "$run/way-in-online"
+}
+
+routed() {
+    [[ -n $(ip route show default) || -n $(ip -6 route show default) ]]
+}
+
+# NetworkManager has the network once it runs. Up for 90 s in a start that is not over, and without a way out: it has to let go.
+network_turn() {
+    if [[ ! -e $run/network-manager ]]; then
+        since_nm=0
+        network_on
+    elif ((forced)); then
+        network_on
+    else
+        ((ours)) && network_off
+        ((since_nm)) || since_nm=$SECONDS
+        routed && since_nm=$SECONDS
+        if ((SECONDS - since_nm > 90)); then
+            say "NetworkManager has no network: taking it back"
+            mkdir -p /run/NetworkManager/conf.d
+            printf '[keyfile]\nunmanaged-devices=*\n' >/run/NetworkManager/conf.d/opensu-os-way-in.conf
+            systemctl reload NetworkManager
+            forced=1
+        fi
+    fi
+}
+
+# As opensu-os-slow-clock measures it.
+crawls() {
+    local from=${EPOCHREALTIME/[^0-9]/}
+    for ((i = 0; i < 5000; i++)); do :; done
+    ((${EPOCHREALTIME/[^0-9]/} - from >= 80000))
+}
+
+listening() {
+    grep -qE '^ *[0-9]+: [0-9A-F]+:0016 [0-9A-F]+:0000 0A' /proc/net/tcp /proc/net/tcp6
+}
+
+# A start that fails before its journal goes to the disk leaves none: a copy is kept, for way-in-save to put with the others.
+keep_journal() {
+    ((SECONDS >= next_copy)) || return 0
+    next_copy=$((SECONDS + 20))
+    [[ -e /run/systemd/journal/flushed ]] && return 0
+    local folder file number=0
+    folder=/disk/opensu-os/journal/$(tr -d - </proc/sys/kernel/random/boot_id)
+    for file in /run/log/journal/*/*.journal; do
+        mkdir -p "$folder"
+        cp "$file" "$folder/$((number++)).new" 2>/dev/null
+    done
+    ((number)) || return 0
+    for file in "$folder"/*.new; do mv -f "$file" "${file%.new}.journal"; done
+    sync
+}
+
+# The start is over. The system's own sshd takes ssh, where it can: `over` leaves a mark. The network goes only to a NetworkManager
+# that has it: where that does not run, or never found a way out and this did, it stays here, and so does this.
+leave() {
+    local waited=0 staying=0 gone=0
+    if [[ -e $run/sshd-ready ]]; then
+        say "the start is over: the system's own sshd takes over"
+        ssh_off
+    else
+        say "the start is over, and the system's own sshd cannot run: staying"
+        staying=1
+    fi
+    if ((forced)) && ! routed; then
+        network_off
+        rm -f /run/NetworkManager/conf.d/opensu-os-way-in.conf
+        systemctl reload NetworkManager
+        forced=0
+    fi
+    while :; do
+        # way-in-save took it away: sshd was switched off since the last start.
+        if [[ -s /disk/opensu-os/way-in/users ]]; then
+            gone=0
+        elif ((++gone > 3)); then
+            ssh_off
+            network_off
+            return 0
+        fi
+        if ((ours)); then
+            if [[ -e $run/network-manager ]] && ((!forced)); then network_off; else network_on; fi
+        fi
+        if listening; then
+            # Who is signed in here stays.
+            ((ours || staying)) || [[ -n $(busybox pidof sshd-session) ]] || return 0
+        elif ((++waited > 60)); then
+            ((staying)) || say "the system's own sshd does not answer: staying"
+            staying=1
+        fi
+        ((staying)) && ssh_on
+        pause 1
+    done
+}
+
+# A start still not over after three minutes says why on the screen; at a crawling processor after twenty.
+tell() {
+    ((SECONDS >= tell_at)) && [[ -z $screen ]] || return 0
+    /usr/bin/start-menu waiting &
+    screen=$!
+}
+
+stay() {
+    exec 2>&1 {never}<> <(:)
+    until find_disk; do
+        [[ -e $run/started ]] && exit 0
+        pause 0.2
+    done
+    mark_start
+    # The switch from the initramfs ends it: a failure, for systemd to start it again on the other side.
+    trap 'ssh_off; network_off; exit 1' TERM
+    [[ -r /disk/opensu-os/way-in/users ]] && cp -a /disk/opensu-os/way-in/. /saved/ && make_users
+    touch "$run/way-in-ready"
+    say "the way in is open$([[ -s /saved/users ]] || echo ', to nobody: nothing is saved, or sshd is off on this machine')"
+    crawls && tell_at=1200
+    until [[ -e $run/started ]]; do
+        if [[ -s /saved/users ]]; then
+            network_turn
+            ssh_on
+        fi
+        keep_journal
+        tell
+        pause 1
+    done
+    [[ -n $screen ]] && kill "$screen" 2>/dev/null
+    [[ -s /saved/users ]] || exit 0
+    leave
+}
+
+# Run in the initramfs before the system is made ready, which waits for it.
+menu() {
+    for ((i = 0; i < 600; i++)); do
+        [[ -e $run/way-in-ready ]] && break
+        systemctl is-failed -q opensu-os-way-in.service && return 0
+        sleep 0.1
+    done
+    [[ -e $run/way-in-ready ]] || return 0
+    if [[ -e $run/last-start-failed ]] || busybox chroot "$tree" /usr/bin/start-screen --held; then
+        busybox chroot "$tree" /usr/bin/start-menu ask
+    fi
+}
+
+yield() {
+    mkdir -p "$run"
+    touch "$run/network-manager"
+    for ((i = 0; i < 100; i++)); do
+        [[ -e $run/way-in-online ]] || return 0
+        sleep 0.05
+    done
+}
+
+over() {
+    local ready=''
+    mkdir -p "$run"
+    if systemctl is-enabled -q sshd.service; then
+        # Its host keys are made at a machine's first start.
+        systemctl start sshd-keygen.target
+        /usr/bin/sshd -t && ready=1 && touch "$run/sshd-ready"
+    fi
+    touch "$run/started"
+    for ((i = 0; i < 100; i++)); do
+        [[ -n $ready && -e $run/way-in-alive ]] || break
+        sleep 0.1
+    done
+    systemctl start --no-block systemd-nsresourced.socket opensu-os-way-in-save.path opensu-os-way-in-save.service \
+        opensu-os-start-good.service
+    [[ -z $ready ]] || systemctl start --no-block sshd.service
+}
+
+clean() {
+    rm -f "$run"/way-in-{alive,online,ready}
+    mounted && umount -R -l "$tree"
+    return 0
+}
+
+case ${1:-} in
+start | stay | menu | yield | over | clean) "$1" ;;
+*)
+    echo "usage: way-in start|stay|menu|yield|over|clean" >&2
+    exit 2
+    ;;
+esac

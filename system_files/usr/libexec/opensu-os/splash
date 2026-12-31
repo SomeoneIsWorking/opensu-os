@@ -45,10 +45,16 @@ end() {
     plymouth quit --retain-splash
 }
 
+# Returns once a session has a picture, or at once where none is to come.
+drawn() {
+    [ "$(systemctl get-default)" = graphical.target ] || return 0
+    until session_drawn; do sleep 1; done
+}
+
 case ${1:-} in
-yield | between | end) "$1" ;;
+yield | between | end | drawn) "$1" ;;
 *)
-    echo "usage: splash yield|between|end" >&2
+    echo "usage: splash yield|between|end|drawn" >&2
     exit 2
     ;;
 esac

@@ -1,0 +1,16 @@
+[Unit]
+Description=Network and ssh of their own, for a start that fails
+# In the initramfs, and at once again in the system: what comes over from there keeps the kernel's SELinux label, which may
+# neither run its programs nor open its sockets. No unit stops it, and none is needed for it.
+DefaultDependencies=no
+IgnoreOnIsolate=yes
+ConditionPathExists=/usr/lib/opensu-os/way-in.tar
+ConditionPathExists=!/run/opensu-os/started
+
+[Service]
+ExecStart=/usr/libexec/opensu-os/way-in start
+ExecStopPost=/usr/libexec/opensu-os/way-in clean
+TimeoutSec=infinity
+OOMScoreAdjust=-900
+Restart=on-failure
+RestartSec=1

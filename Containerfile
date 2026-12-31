@@ -89,6 +89,15 @@ COPY look/splash.py /src/
 COPY vendor/opensu/assets/interface-themes/glass-dark/theme.json /src/theme.json
 RUN python3 /src/splash.py --theme /src/theme.json --dialogs /usr/share/plymouth/themes/spinner --out /out
 
+# The start's own menu and Repair page.
+FROM ${BASE} AS start-screen
+RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    dnf -y --setopt=keepcache=True install clang cmake ninja-build pkgconf-pkg-config qrencode-devel
+COPY start-screen /src/start-screen
+RUN cmake -S /src/start-screen -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++ \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+    && cmake --build /build && DESTDIR=/out cmake --install /build
+
 FROM ${BASE}
 # sched_ext schedulers and their loader from Terra, Bazzite's source, checked against Terra's key.
 COPY keys/RPM-GPG-KEY-terra45 /tmp/RPM-GPG-KEY-terra45
@@ -128,6 +137,17 @@ RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
 COPY --from=splash /out/ /
 RUN sed -i 's/^Theme=.*/Theme=opensu-os/' /usr/share/plymouth/plymouthd.defaults \
     && [ "$(plymouth-set-default-theme)" = opensu-os ]
+# What the initramfs carries of the image's own.
+COPY system_files/usr/lib/dracut/ /usr/lib/dracut/
+COPY system_files/usr/lib/systemd/system-generators/ /usr/lib/systemd/system-generators/
+COPY system_files/usr/libexec/opensu-os/way-in /usr/libexec/opensu-os/way-in
+COPY system_files/usr/lib/systemd/system/opensu-os-way-in.service /usr/lib/systemd/system/opensu-os-way-in.service
+COPY system_files/usr/lib/systemd/system/opensu-os-start-menu.service /usr/lib/systemd/system/opensu-os-start-menu.service
+COPY --from=start-screen /out/ /
+COPY way-in/ /tmp/way-in/
+RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    dnf -y --setopt=keepcache=True install busybox qrencode-libs \
+    && mkdir -p /usr/lib/opensu-os && /tmp/way-in/make-tree /usr/lib/opensu-os/way-in.tar && rm -r /tmp/way-in
 # The kernel replaces Fedora's; rpm-ostree's kernel-install hook writes its initramfs. Last of the packages,
 # since it changes most often: a kernel bump reinstalls only this layer.
 RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \

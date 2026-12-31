@@ -1,0 +1,9 @@
+[Unit]
+Description=Save what the way in needs: the networks, the ssh host keys, who may sign in
+After=opensu-os-started.service NetworkManager.service
+
+[Service]
+Type=oneshot
+# It makes the disk's own root writable, for itself alone.
+PrivateMounts=yes
+ExecStart=/usr/libexec/opensu-os/way-in-save /sysroot/opensu-os/way-in

@@ -1,0 +1,11 @@
+[Unit]
+Description=Tell the boot menu that this start is good
+After=opensu-os-started.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=infinity
+PrivateMounts=yes
+ExecStart=/usr/libexec/opensu-os/splash drawn
+ExecStart=/usr/libexec/opensu-os/start-good

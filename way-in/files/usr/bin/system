@@ -1,0 +1,2 @@
+#!/usr/bin/bash
+exec nsenter --root=/proc/1/root --wd=/proc/1/root/ -- "${@:-/usr/bin/bash}"

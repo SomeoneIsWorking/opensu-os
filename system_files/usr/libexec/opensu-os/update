@@ -4,10 +4,14 @@
 set -u
 
 out=/run/opensu-os/update.json
+failed=$(cat /var/lib/opensu-os/failed-image 2>/dev/null)
 
 # Writes the state ($1), the error ($2, empty for none) and bootc's status to $out in one rename.
 write() {
     status=$(bootc status --format=json 2>/dev/null) || status=null
+    # An image that failed to start is no update (start-good).
+    status=$(printf '%s' "$status" | jq --arg failed "$failed" \
+        'if $failed != "" and .status.booted.cachedUpdate.imageDigest? == $failed then .status.booted.cachedUpdate = null else . end')
     jq -n --arg state "$1" --arg error "$2" --arg at "$(date -u +%FT%TZ)" --argjson status "$status" \
         '{state: $state, error: (if $error == "" then null else $error end), at: $at, status: $status}' \
         >"$out.tmp" && chmod 0644 "$out.tmp" && mv -f "$out.tmp" "$out"
@@ -26,6 +30,13 @@ esac
 exec 9>/run/opensu-os/update.lock
 flock 9
 write "$busy" ""
+if [ "$busy" = applying ] && [ -n "$failed" ]; then
+    bootc upgrade --check >/dev/null 2>&1
+    if [ "$(bootc status --format=json | jq -r '.status.booted.cachedUpdate.imageDigest // ""')" = "$failed" ]; then
+        write failed "This version did not start on this machine. The next one will be offered."
+        exit 1
+    fi
+fi
 if log=$(bootc "$@" 2>&1); then
     write idle ""
 else

@@ -1,0 +1,246 @@
+#!/usr/bin/python3 -I
+"""Save on the disk what the way in needs (plan 37): the Wi-Fi networks, the ssh host keys and who may sign in.
+
+    way-in-save FOLDER
+
+The folder is root's alone. Nothing is saved, and an older folder is removed, where the machine's own sshd is off. In a damaged
+system, which cannot tell who may sign in, what an earlier start saved stays.
+"""
+
+from __future__ import annotations
+
+import configparser
+import filecmp
+import fnmatch
+import grp
+import os
+import pwd
+import re
+import shutil
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+CONNECTIONS = Path("/etc/NetworkManager/system-connections")
+NOPASSWD_ALL = re.compile(r"^\s*\((ALL|root)( *: *ALL)?\) NOPASSWD: ALL\s*$", re.MULTILINE)
+PASSWORD_ALL = re.compile(r"^\s*\((ALL|root)( *: *ALL)?\) ALL\s*$", re.MULTILINE)
+KEY_MANAGEMENT = {"wpa-psk": ("WPA-PSK WPA-PSK-SHA256 SAE", 1), "sae": ("SAE", 2), "owe": ("OWE", 2)}
+
+
+def answer(*command: str) -> str:
+    return subprocess.run(command, capture_output=True, text=True, check=False).stdout
+
+
+def succeeds(*command: str) -> bool:
+    return subprocess.run(command, capture_output=True, check=False).returncode == 0
+
+
+def unescaped(value: str) -> str:
+    """A keyfile's string, as GLib writes it."""
+    pairs = {"s": " ", "n": "\n", "t": "\t", "r": "\r", "\\": "\\", ";": ";"}
+    return re.sub(r"\\(.)", lambda match: pairs.get(match.group(1), match.group(0)), value)
+
+
+def ssid_bytes(value: str) -> bytes:
+    """NetworkManager writes a name that is not text as its bytes, "82;111;"."""
+    if re.fullmatch(r"(\d{1,3};)+", value):
+        return bytes(int(number) for number in value.split(";") if number)
+    return unescaped(value).encode()
+
+
+def network(path: Path) -> str | None:
+    """wpa_supplicant's block for one saved connection, or None for one it cannot take from here."""
+    keyfile = configparser.RawConfigParser(strict=False, delimiters=("=",), comment_prefixes=("#",))
+    keyfile.optionxform = str
+    try:
+        keyfile.read_string(path.read_text(errors="replace"))
+    except configparser.Error:
+        return None
+    if keyfile.get("connection", "type", fallback="") not in ("wifi", "802-11-wireless"):
+        return None
+    wifi = "wifi" if keyfile.has_section("wifi") else "802-11-wireless"
+    security = "wifi-security" if wifi == "wifi" else "802-11-wireless-security"
+    ssid = keyfile.get(wifi, "ssid", fallback="")
+    if not ssid or keyfile.get(wifi, "mode", fallback="infrastructure") != "infrastructure":
+        return None
+    lines = [f"ssid={ssid_bytes(ssid).hex()}"]
+    if keyfile.getboolean(wifi, "hidden", fallback=False):
+        lines.append("scan_ssid=1")
+    priority = keyfile.getint("connection", "autoconnect-priority", fallback=0)
+    if priority > 0:
+        lines.append(f"priority={priority}")
+    if not keyfile.has_section(security):
+        lines.append("key_mgmt=NONE")
+    else:
+        management = KEY_MANAGEMENT.get(keyfile.get(security, "key-mgmt", fallback=""))
+        if management is None:
+            return None
+        lines += [f"key_mgmt={management[0]}", f"ieee80211w={management[1]}"]
+        if management[0] != "OWE":
+            secret = unescaped(keyfile.get(security, "psk", fallback=""))
+            if not secret or "\n" in secret:
+                return None
+            lines.append(f"psk={secret}" if re.fullmatch(r"[0-9a-fA-F]{64}", secret) else f'psk="{secret}"')
+    return "network={\n" + "".join(f"    {line}\n" for line in lines) + "}\n"
+
+
+def wifi(folder: Path) -> None:
+    connections = sorted(CONNECTIONS.glob("*")) if CONNECTIONS.is_dir() else []
+    blocks = [block for path in connections if path.is_file() and (block := network(path))]
+    (folder / "wifi.conf").write_text("sae_pwe=2\nupdate_config=0\n" + "".join(blocks) if blocks else "")
+    # The address in use now, so that the router gives the way in the same place in the network.
+    for device in Path("/sys/class/net").iterdir():
+        if (device / "phy80211").exists() and (device / "operstate").read_text().strip() == "up":
+            (folder / "wifi-address").write_text((device / "address").read_text())
+    print(f"{len(blocks)} Wi-Fi networks saved")
+
+
+def settings(name: str) -> dict[str, list[str]]:
+    """What sshd allows this person, option by option."""
+    found: dict[str, list[str]] = {}
+    for line in answer("sshd", "-T", "-C", f"user={name}").splitlines():
+        option, _, value = line.partition(" ")
+        found.setdefault(option.lower(), []).extend(value.split())
+    return found
+
+
+def allowed(person: pwd.struct_passwd, sshd: dict[str, list[str]]) -> bool:
+    if sshd.get("pubkeyauthentication") != ["yes"]:
+        return False
+    if person.pw_uid == 0 and sshd.get("permitrootlogin") not in (["yes"], ["without-password"], ["prohibit-password"]):
+        return False
+    groups = [grp.getgrgid(number).gr_name for number in os.getgrouplist(person.pw_name, person.pw_gid)]
+
+    def named(option: str, names: list[str]) -> bool:
+        return any(fnmatch.fnmatchcase(name, pattern) for pattern in sshd.get(option, []) for name in names)
+
+    if named("denyusers", [person.pw_name]) or named("denygroups", groups):
+        return False
+    return (("allowusers" not in sshd or named("allowusers", [person.pw_name]))
+            and ("allowgroups" not in sshd or named("allowgroups", groups)))
+
+
+def keys(person: pwd.struct_passwd, sshd: dict[str, list[str]]) -> str:
+    text = ""
+    for pattern in sshd.get("authorizedkeysfile", []):
+        path = Path(pattern.replace("%h", person.pw_dir).replace("%u", person.pw_name).replace("%U", str(person.pw_uid)))
+        path = path if path.is_absolute() else Path(person.pw_dir) / path
+        try:
+            text += path.read_text().rstrip("\n") + "\n"
+        except OSError:
+            continue
+    return text
+
+
+def shadow_hash(name: str) -> str:
+    for line in Path("/etc/shadow").read_text().splitlines():
+        fields = line.split(":")
+        if fields[0] == name:
+            return fields[1]
+    return ""
+
+
+def people(folder: Path) -> int:
+    (folder / "keys").mkdir()
+    lines = []
+    for person in pwd.getpwall():
+        if person.pw_uid != 0 and not 1000 <= person.pw_uid < 60000:
+            continue
+        sshd = settings(person.pw_name)
+        if not allowed(person, sshd) or not (text := keys(person, sshd)).strip():
+            continue
+        rights = answer("sudo", "-n", "-l", "-U", person.pw_name)
+        if person.pw_uid == 0 or NOPASSWD_ALL.search(rights):
+            lines.append(f"{person.pw_name} root {person.pw_uid} -")
+        elif PASSWORD_ALL.search(rights) and shadow_hash(person.pw_name).startswith("$"):
+            lines.append(f"{person.pw_name} password {person.pw_uid} {shadow_hash(person.pw_name)}")
+        else:
+            continue
+        (folder / "keys" / person.pw_name).write_text(text)
+    (folder / "users").write_text("".join(f"{line}\n" for line in lines))
+    print(f"{len(lines)} people may sign in")
+    return len(lines)
+
+
+def damaged(etc: Path = Path("/etc")) -> bool:
+    """Whether who may sign in cannot be told from this /etc."""
+    try:
+        root = any(line.startswith("root:") for line in (etc / "passwd").read_text(errors="replace").splitlines())
+    except OSError:
+        return True
+    return not root or not (etc / "systemd" / "system").is_dir() or not (etc / "shadow").is_file()
+
+
+def ssh_is_open() -> bool:
+    if not succeeds("systemctl", "is-enabled", "-q", "sshd.service"):
+        return False
+    if not succeeds("systemctl", "is-active", "-q", "firewalld.service"):
+        return True
+    return succeeds("firewall-cmd", "-q", "--query-service=ssh") or succeeds("firewall-cmd", "-q", "--query-port=22/tcp")
+
+
+def same(one: Path, other: Path) -> bool:
+    if not other.is_dir():
+        return False
+    names = {path.relative_to(one) for path in one.rglob("*") if path.is_file()}
+    if names != {path.relative_to(other) for path in other.rglob("*") if path.is_file()}:
+        return False
+    return all(filecmp.cmp(one / name, other / name, shallow=False) for name in names)
+
+
+def keep_journals(copies: Path) -> None:
+    """The journals of failed starts, copied by the way in, go to the others, where journalctl finds them."""
+    journal = Path("/var/log/journal") / Path("/etc/machine-id").read_text().strip()
+    this_start = Path("/proc/sys/kernel/random/boot_id").read_text().strip().replace("-", "")
+    for start in sorted(copies.iterdir()) if copies.is_dir() else []:
+        if start.name != this_start and journal.is_dir():
+            for file in start.glob("*.journal"):
+                target = journal / f"system@failed-{start.name}-{file.name}"
+                shutil.copyfile(file, target)
+                target.chmod(0o640)
+        shutil.rmtree(start)
+
+
+def main() -> None:
+    if len(sys.argv) != 2 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__)
+        sys.exit(0 if len(sys.argv) == 2 else 2)
+    folder = Path(sys.argv[1])
+    os.umask(0o077)
+    if damaged() or (succeeds("systemctl", "is-enabled", "-q", "sshd.service") and not succeeds("sshd", "-t")):
+        print("the system is damaged: the way in stays as it was saved")
+        return
+    # Read-only in the system; the unit's own mounts let this process alone change it.
+    subprocess.run(["mount", "-o", "remount,bind,rw", "/sysroot"], check=True)
+    fresh = folder.with_name(f"{folder.name}.new")
+    shutil.rmtree(fresh, ignore_errors=True)
+    folder.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    keep_journals(folder.parent / "journal")
+    fresh.mkdir()
+    # Where the boot menu keeps its choice, for the start's own menu.
+    (folder.parent / "boot").write_text(answer("findmnt", "-no", "UUID", "/boot").strip())
+    if ssh_is_open() and people(fresh):
+        wifi(fresh)
+        for key in Path("/etc/ssh").glob("ssh_host_*_key"):
+            shutil.copyfile(key, fresh / key.name)
+        (fresh / "hostname").write_text(socket.gethostname())
+        if same(fresh, folder):
+            shutil.rmtree(fresh)
+            return
+    else:
+        print("sshd is off here, or nobody may sign in by key: no way in")
+        shutil.rmtree(fresh)
+        fresh = None
+    old = folder.with_name(f"{folder.name}.old")
+    shutil.rmtree(old, ignore_errors=True)
+    if folder.exists():
+        folder.rename(old)
+    if fresh:
+        fresh.rename(folder)
+    os.sync()
+    shutil.rmtree(old, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()

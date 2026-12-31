@@ -21,12 +21,14 @@ not happen again, which comes before the rest.
 ## The way in
 
 - **Where it lives.** A small system of its own (busybox, `sshd`, `wpa_supplicant`, `journalctl`, the disk tools) in the initramfs,
-  copied to `/run/opensu-os/way-in` and run there under a changed root. It reads nothing of the installed system's `/etc` and libraries.
-- **When it starts.** In the initramfs once the disk is mounted. It lives on into the system, where it has no dependency on any unit.
-- **What it knows.** At each good start the system saves what the way in needs in `/var/lib/opensu-os/way-in` (root only, mode 0700):
+  unpacked to `/run/opensu-os/way-in` and run there under a changed root. It reads nothing of the installed system's `/etc` and libraries.
+- **When it starts.** In the initramfs once the disk is mounted, and again in the system within a second of the switch, where it has no
+  dependency on any unit.
+- **What it knows.** At each good start the system saves what the way in needs in `/sysroot/opensu-os/way-in` (root only, mode 0700):
   the saved Wi-Fi networks, the machine's ssh host keys, and the keys allowed to sign in. Nothing of it is in the image or in a log.
 - **Who may come in.** Exactly those who can today: only where the machine's own `sshd` is switched on, only by key, only keys already
-  allowed there. A person who becomes root today without a password is root here; anybody else reads the journal and no more.
+  allowed there. A person who becomes root today without a password is root here; a person who needs their password for it
+  becomes root with it; anybody else is not let in.
 - **When it leaves.** NetworkManager takes the network over when it starts, and the way in takes it back if NetworkManager dies or
   knows no network. The machine's own `sshd` takes port 22 when the start is good, never before.
 
@@ -50,3 +52,9 @@ An agent restarts a machine remotely only when its way in answers and its clock 
 A VM in which each of these is broken in turn, with an ssh sign-in and the failed start's journal read each time: `systemd-resolved`,
 `systemd-oomd`, `systemd-nsresourced`, the login session, NetworkManager, D-Bus, a damaged `/etc`, a system that cannot be switched to,
 a crippled clock. Without a network the screen says why.
+
+- 2026-12-31, where it stands (stopped here, on branch `start-debug`, not on `main` and on no device): in the virtual machine the broken
+  starts `resolved`, `password`, `journal-flush` and `wifi` were logged into over ssh. `etc` failed, was fixed and has not run again. Not
+  run: oomd, nsresourced, dbus, networkmanager, login, sshd, etc-gone, switch-root, nothing, the stuck clock, `older`, `battery` and the
+  start menu's pictures. Next: `tools/disk_vm.py proof` for those, then a freshly built image and all of them once more. Nothing goes on
+  the Ally before that and the player's yes.
