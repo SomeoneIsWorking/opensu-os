@@ -134,14 +134,14 @@ MessageBelowAnimation=true
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--theme", type=Path, required=True,
-                        help="openSU's dark interface theme.json, for the ground's colour")
+                        help="openSU's interface theme.json, whose dark side is used, for the ground's colour")
     parser.add_argument("--dialogs", type=Path, required=True,
                         help="Plymouth's spinner theme, whose password dialog pictures are kept")
     parser.add_argument("--out", type=Path, required=True,
                         help=f"root to write usr/share/plymouth/themes/{THEME} under")
     args = parser.parse_args()
 
-    ground = json.loads(args.theme.read_text())["palette"]["ground"]
+    ground = json.loads(args.theme.read_text())["dark"]["palette"]["ground"]
     if not re.fullmatch(r"#[0-9A-Fa-f]{6}", ground):
         raise SystemExit(f"theme has no usable ground colour: {ground!r}")
     folder = args.out / "usr/share/plymouth/themes" / THEME

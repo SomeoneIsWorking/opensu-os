@@ -130,7 +130,7 @@ def wallpaper_package(entry: dict, root: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--theme", type=Path, required=True, help="openSU's dark interface theme.json")
+    parser.add_argument("--theme", type=Path, required=True, help="openSU's interface theme.json, whose dark side is used")
     parser.add_argument("--breeze-dark", type=Path, required=True, help="Plasma's BreezeDark.colors")
     parser.add_argument("--wallpapers", type=Path, required=True,
                         help="look/wallpapers.json: each wallpaper's credit, pinned URL and sha256")
@@ -138,7 +138,7 @@ def main() -> None:
                         help="root to write usr/share/color-schemes and usr/share/wallpapers under")
     args = parser.parse_args()
 
-    palette = json.loads(args.theme.read_text())["palette"]
+    palette = json.loads(args.theme.read_text())["dark"]["palette"]
     schemes = args.out / "usr/share/color-schemes"
     schemes.mkdir(parents=True, exist_ok=True)
     (schemes / f"{SCHEME_ID}.colors").write_text(colour_scheme(palette, args.breeze_dark.read_text()))

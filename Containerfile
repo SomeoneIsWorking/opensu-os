@@ -79,14 +79,14 @@ RUN --mount=type=cache,target=/ccache \
 # The look's colour scheme, from openSU's dark theme over Breeze Dark's, and its wallpapers, pinned by hash.
 FROM ${BASE} AS look
 COPY look/generate.py look/wallpapers.json /src/
-COPY vendor/opensu/assets/interface-themes/glass-dark/theme.json /src/theme.json
+COPY vendor/opensu/assets/interface-themes/glass/theme.json /src/theme.json
 RUN python3 /src/generate.py --theme /src/theme.json --wallpapers /src/wallpapers.json \
         --breeze-dark /usr/share/color-schemes/BreezeDark.colors --out /out
 
 # Plymouth's theme for boot and shutdown, on its own so the look's changes never reach the kernel's layer.
 FROM ${BASE} AS splash
 COPY look/splash.py /src/
-COPY vendor/opensu/assets/interface-themes/glass-dark/theme.json /src/theme.json
+COPY vendor/opensu/assets/interface-themes/glass/theme.json /src/theme.json
 RUN python3 /src/splash.py --theme /src/theme.json --dialogs /usr/share/plymouth/themes/spinner --out /out
 
 # The start's own menu and Repair page.
