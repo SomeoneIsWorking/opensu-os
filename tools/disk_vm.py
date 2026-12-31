@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import atexit
+import re
 import shlex
 import shutil
 import subprocess
@@ -39,14 +40,21 @@ mkdir -p /run/layout && mount /dev/vdb /run/layout
 systemctl start var-tmp.mount 2>/dev/null
 # The service this runs in may not take bootc's own SELinux domain; this system lasts only for the installation.
 export BOOTC_SETENFORCE0_FALLBACK=1
-bootc install to-disk --generic-image --skip-fetch-check --filesystem btrfs --target-imgref oci:/none \\
-    --source-imgref oci:/run/layout --karg console=ttyS0 --karg console=tty0 /dev/vdc && echo INSTALLED
+# The partitions a machine has: /boot on an ext4 of its own, which the boot menu can write to.
+target=/run/target
+printf 'label: gpt\\nsize=1M,type=21686148-6449-6E6F-744E-656564454649\\nsize=600M,type=U\\nsize=1G,type=bc13c2ff-59e6-4262-a352-b275fd6f7172\\ntype=L\\n' |
+    sfdisk -q /dev/vdc && udevadm settle &&
+    mkfs.vfat /dev/vdc2 && mkfs.ext4 -q /dev/vdc3 && mkfs.btrfs -q /dev/vdc4 &&
+    mkdir -p "$target" && mount /dev/vdc4 "$target" && mkdir "$target/boot" && mount /dev/vdc3 "$target/boot" &&
+    mkdir "$target/boot/efi" && mount /dev/vdc2 "$target/boot/efi" &&
+    bootc install to-filesystem --generic-image --skip-fetch-check --target-imgref oci:/none \\
+        --source-imgref oci:/run/layout --karg console=ttyS0 --karg console=tty0 "$target" && echo INSTALLED
 sync
 systemctl poweroff --force
 """
 # Another system reads the disk of a machine nobody gets into. What it prints comes out through a virtio port, a serial one being far slower.
 LOOK = """
-mkdir -p /run/look && mount /dev/vdb3 /run/look || { dmesg | tail -20; ls -ld /mnt; }
+mkdir -p /run/look && mount /dev/vdb4 /run/look || { dmesg | tail -20; ls -ld /mnt; }
 for var in /run/look/ostree/deploy/*/var /run/look/var; do
     for folder in "$var"/log/journal/*; do
         [ -d "$folder" ] && journalctl --no-pager -D "$folder" ARGUMENTS >/dev/virtio-ports/look
@@ -265,7 +273,8 @@ NEWER = """
 set -e
 mount -o remount,rw /sysroot; mount -o remount,rw /boot
 now=$(ostree admin status --json 2>/dev/null | jq -r '.deployments[] | select(.booted) | .checksum')
-ostree admin deploy --os=default "$now"
+origin=$(ls /sysroot/ostree/deploy/default/deploy/"$now".*.origin | head -1)
+ostree admin deploy --os=default --origin-file="$origin" "$now"
 newest=$(ls -td /sysroot/ostree/deploy/default/deploy/*.[0-9]/ | head -1)
 chattr -i "$newest"
 rm "${newest:?}/.ostree.cfs"
@@ -278,9 +287,24 @@ grub2-editenv - list | grep '^boot_'
 """
 
 
-def older(_args: argparse.Namespace) -> None:
+def counted(machine: Installed) -> str:
+    """What the boot menu wrote down, read from inside the way in."""
+    said = machine.ssh(as_root("mkdir -p /tmp/boot; mount -r UUID=$(cat /disk/opensu-os/boot) /tmp/boot; "
+                               "grub2-editenv /tmp/boot/grub2/grubenv list; umount /tmp/boot"))
+    return said.stdout + said.stderr
+
+
+def older(args: argparse.Namespace) -> None:
     disk = copy_of(WORK / "good.qcow2", "case")
     breaking = running(disk, "older-breaking")
+    if args.menu:
+        # It names the partitions of the disk it was made for.
+        menu = args.menu.read_text()
+        for name, place in (("root", "/boot"), ("boot", "/boot/efi")):
+            uuid = breaking.ssh(f"sudo blkid -s UUID -o value $(findmnt -no SOURCE {place} || echo /dev/vda2)").stdout.strip()
+            menu = re.sub(rf"(--fs-uuid --set={name}) \S+", rf"\1 {uuid}", menu)
+        subprocess.run([*breaking.command, "sudo mount -o remount,rw /boot; sudo tee /boot/grub2/grub.cfg >/dev/null && sync"],
+                       input=menu.encode(), check=True)
     print(breaking.ssh(f"sudo bash -c {shlex.quote(NEWER)} 2>&1", timeout=180).stdout)
     breaking.ssh("sudo systemctl poweroff")
     breaking.wait_off(90)
@@ -289,13 +313,19 @@ def older(_args: argparse.Namespace) -> None:
         got = machine.answers(120, "test -x /way-in && echo way-in || echo system")
         time.sleep(5)
         machine.photograph()
-        time.sleep(20)
+        # The way in keeps the first copy of the journal after 40 s.
+        time.sleep(45)
         print(f"start {number}: signs in through the {(got or 'NOTHING').strip()}, see {machine.screen}")
+        print(f"    the boot menu wrote {' '.join(counted(machine).split())}")
         machine.process.kill()
         machine.process.wait()
     machine = running(disk, "older-4")
     time.sleep(20)
     print(f"start 4: in the system\n{machine.ssh(f'sudo bash -c {shlex.quote(AFTER)} 2>&1').stdout}")
+    machine.ssh("sudo systemctl poweroff")
+    machine.wait_off(90)
+    machine = running(disk, "older-5")
+    print("start 5: in the system")
     machine.stop()
 
 
@@ -469,7 +499,9 @@ def main() -> None:
     installer.add_argument("--again", action="store_true", help="from the disks a former try left, not a new image")
     installer.set_defaults(action=install)
     parts.add_parser("patch", help="put the working tree's files on the installed disk").set_defaults(action=patch)
-    parts.add_parser("older", help="three failed starts, then the older system").set_defaults(action=older)
+    fallen = parts.add_parser("older", help="three failed starts, then the older system")
+    fallen.add_argument("--menu", type=Path, help="with this grub.cfg, one that an older install has")
+    fallen.set_defaults(action=older)
     power = parts.add_parser("battery", help="run a battery down")
     power.add_argument("module", type=Path, help="test_power.ko, built for the image's kernel")
     power.set_defaults(action=battery)

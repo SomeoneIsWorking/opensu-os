@@ -50,9 +50,9 @@ for supply in /sys/class/power_supply/*; do
     esac
 done
 errors=$(btrfs device stats /disk 2>/dev/null | awk '{sum += $2} END {print sum + 0}')
-bad=$(said -k -g 'I/O error|critical medium error' | wc -l)
+bad=$(said -k -g 'I/O error|critical medium error' | grep -vc 'dev fd[0-9]')
 if ((errors + bad)); then
-    line bad Disk "$((errors + bad)) errors: copy what matters off it"
+    line bad Disk "$((errors + bad)) error$( ((errors + bad > 1)) && echo s): copy what matters off it"
     code+=" disk errors $errors/$bad."
 else
     line fact Disk "no errors"

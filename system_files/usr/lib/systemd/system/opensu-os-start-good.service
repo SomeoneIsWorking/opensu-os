@@ -1,6 +1,6 @@
 [Unit]
 Description=Tell the boot menu that this start is good
-After=opensu-os-started.service
+After=opensu-os-started.service opensu-os-way-in-save.service
 
 [Service]
 Type=oneshot

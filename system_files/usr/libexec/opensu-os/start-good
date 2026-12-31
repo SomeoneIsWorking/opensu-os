@@ -84,6 +84,14 @@ def digest(entry: dict | None) -> str:
     return ((entry or {}).get("image") or {}).get("imageDigest", "")
 
 
+def failed_start() -> str:
+    """The errors of the last start, which way-in-save has put with the journals by now, unless it was too short to be kept."""
+    last = ["journalctl", "--no-pager", "-q", "--boot=-1"]
+    if subprocess.run([*last, "-u", "opensu-os-started.service"], capture_output=True, text=True, check=False).stdout:
+        return "The failed starts were too short to leave a journal.\n"
+    return subprocess.run([*last, "-o", "short-iso", "-n", "400", "-p", "err"], capture_output=True, text=True, check=False).stdout
+
+
 def main() -> None:
     if sys.argv[1:] in (["-h"], ["--help"]):
         print(__doc__)
@@ -94,19 +102,20 @@ def main() -> None:
     kept = Path("/var/lib/opensu-os")
     kept.mkdir(parents=True, exist_ok=True)
     failed = kept / "failed-image"
+    settled = True
     if "boot_counter=-1" in answer("grub2-editenv", "-", "list").splitlines():
         # The menu fell back: what it counted out is the entry it would otherwise have started.
         failed.write_text(f"{digest(status.get('rollback'))}\n")
-        journal = subprocess.run(
-            ["journalctl", "--no-pager", "-o", "short-iso", "-n", "400", "-p", "err", "--boot=-1"],
-            capture_output=True, text=True, check=False).stdout
-        (kept / "failed-starts.txt").write_text(journal)
+        (kept / "failed-starts.txt").write_text(failed_start())
         print("the newer system failed to start three times; this one stays")
-        subprocess.run(["bootc", "rollback"], check=True)
+        settled = subprocess.run(["bootc", "rollback"], check=False).returncode == 0
     older = etc_of(status.get("rollback"))
     if older and older.is_dir():
         carry_people(Path("/etc"), older)
     Path("/sysroot/opensu-os/starting").unlink(missing_ok=True)
+    if not settled:
+        # The boot menu's count goes on choosing this system.
+        sys.exit("the older system could not be made the first one")
     subprocess.run(["grub2-editenv", "-", "set", "boot_success=1", f"boot_counter={STARTS - 1}"], check=True)
 
 

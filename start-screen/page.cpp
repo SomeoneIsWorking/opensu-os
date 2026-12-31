@@ -11,6 +11,8 @@ namespace {
 
 constexpr int margin = 5;
 constexpr int nameWidth = 20;
+/// Less than this beside a name, and the text goes under it instead.
+constexpr int leastBeside = 24;
 constexpr std::string_view reset = "\033[0m";
 constexpr std::string_view bright = "\033[1;37m";
 constexpr std::string_view dim = "\033[37m";
@@ -34,17 +36,19 @@ std::string padded(std::string text, int width) {
     return text;
 }
 
-/// `text` in lines of at most `width`, broken at spaces.
+/// `text` in lines of at most `width`, broken at spaces, or anywhere in a word that is longer.
 std::vector<std::string> wrapped(std::string_view text, int width) {
     std::vector<std::string> lines;
     const auto most = static_cast<std::size_t>(std::max(width, 10));
     while (text.size() > most) {
         std::size_t cut = text.rfind(' ', most);
+        std::size_t space = 1;
         if (cut == std::string_view::npos || cut == 0) {
             cut = most;
+            space = 0;
         }
         lines.emplace_back(text.substr(0, cut));
-        text.remove_prefix(std::min(cut + 1, text.size()));
+        text.remove_prefix(cut + space);
     }
     lines.emplace_back(text);
     return lines;
@@ -88,11 +92,12 @@ Code code(std::string_view content, Size size) {
             if (half) {
                 const bool above = dark(row, column);
                 const bool below = row + 1 >= width ? false : dark(row + 1, column);
-                out.text += above ? "\033[30" : "\033[97";
-                out.text += below ? ";40m" : ";107m";
+                // The console has no bright background: the same grey above and below.
+                out.text += above ? "\033[30" : "\033[37";
+                out.text += below ? ";40m" : ";47m";
                 out.text += "\u2580";
             } else {
-                out.text += dark(row, column) ? "\033[40m  " : "\033[107m  ";
+                out.text += dark(row, column) ? "\033[40m  " : "\033[47m  ";
             }
         }
         out.text += reset;
@@ -144,21 +149,22 @@ std::string drawn(const Page& page, Size size, std::size_t chosen, std::string_v
     for (const Page::Line& line : page.lines) {
         const bool named =
             line.kind == Page::Line::Kind::Fact || line.kind == Page::Line::Kind::Bad;
-        bool first = true;
-        for (const std::string& part : wrapped(line.text, room - (named ? nameWidth : 0))) {
+        const bool beside = named && room - nameWidth >= leastBeside;
+        const bool strong =
+            line.kind == Page::Line::Kind::Title || line.kind == Page::Line::Kind::Fact;
+        if (named && row < last) {
+            out += placed(row, margin) + std::string{dim} + line.name + std::string{reset};
+            row += beside ? 0 : 1;
+        }
+        const int indent = beside ? nameWidth : (named ? 2 : 0);
+        for (const std::string& part : wrapped(line.text, room - indent)) {
             if (row >= last) {
                 break;
             }
-            out += placed(row++, margin);
-            if (named) {
-                out += std::string{dim} + padded(first ? line.name : "", nameWidth);
-            }
-            const bool strong =
-                line.kind == Page::Line::Kind::Title || line.kind == Page::Line::Kind::Fact;
+            out += placed(row++, margin + indent);
             out += line.kind == Page::Line::Kind::Bad ? bad : (strong ? bright : dim);
             out += part;
             out += reset;
-            first = false;
         }
     }
     std::size_t widest = 0;
@@ -171,7 +177,10 @@ std::string drawn(const Page& page, Size size, std::size_t chosen, std::string_v
         out += placed(row++, margin - 1);
         out += at == chosen ? marked : bright;
         out += " " + padded(choice.label, static_cast<int>(widest)) + " ";
-        out += std::string{reset} + std::string{dim} + "  " + choice.note + std::string{reset};
+        out += reset;
+        if (static_cast<int>(widest + choice.note.size()) + 3 <= room) {
+            out += std::string{dim} + "  " + choice.note + std::string{reset};
+        }
     }
     out +=
         placed(size.rows - 1, margin) + std::string{dim} + std::string{note} + std::string{reset};
